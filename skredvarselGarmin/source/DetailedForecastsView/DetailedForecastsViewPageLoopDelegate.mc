@@ -105,21 +105,11 @@ class DetailedForecastViewPageLoopDelegate extends DetailedForecastViewDelegate 
     return DetailedForecastViewDelegate.onKey(evt);
   }
 
-  public function onDrag(evt as Ui.DragEvent) as Boolean {
-    var result = _view.onDrag(evt);
-    if (result == DRAG_TO_NEXT_DAY) {
-      onNxtPage();
-    } else if (result == DRAG_TO_PREVIOUS_DAY) {
-      onPrevPage();
-    }
-    return result != DRAG_IGNORED;
-  }
-
   public function onSwipe(evt as Ui.SwipeEvent) as Boolean {
     var direction = evt.getDirection();
     var isVertical = direction == Ui.SWIPE_UP || direction == Ui.SWIPE_DOWN;
-    if (isVertical && $.isLatestTouchDragged) {
-      // The page follows the finger, see DetailedForecastView.onDrag.
+    if (isVertical && _view.isLatestTouchDraggingText()) {
+      // The swipe dragged the text, see DetailedForecastView.onDrag.
       return true;
     }
 
