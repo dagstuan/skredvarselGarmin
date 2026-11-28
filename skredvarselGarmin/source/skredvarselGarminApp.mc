@@ -123,6 +123,11 @@ function switchToInitialView(transition as Ui.SlideType) {
 function getAppInitialView(
   app as skredvarselGarminApp
 ) as [Ui.Views] or [Ui.Views, Ui.InputDelegates] {
+  // Here rather than in onStart, which also runs each time the glance comes
+  // into view (see the comment there).
+  $.resetStorageCacheIfRequired();
+  $.updateComplicationIfExists();
+
   if ($.getHasSubscription() == false) {
     if ($.Debug) {
       $.log("No subscription detected.");
@@ -151,12 +156,13 @@ class skredvarselGarminApp extends Application.AppBase {
     AppBase.initialize();
   }
 
-  function onStart(state as Dictionary?) {
-    $.resetStorageCacheIfRequired();
-    $.updateComplicationIfExists();
-  }
+  // Kept empty: onStart also runs each time the glance comes into view, and
+  // the glance's first frame holds up scrolling through the glances (each
+  // Storage read takes 5-13 ms on a fenix 8). The stored data is checked
+  // and the complication updated where the app (getAppInitialView) and the
+  // background process (ServiceDelegate.onTemporalEvent) start instead.
+  function onStart(state as Dictionary?) {}
 
-  (:glance)
   public function onReceive(
     responseCode as Number,
     data as WebRequestDelegateCallbackData
@@ -169,14 +175,16 @@ class skredvarselGarminApp extends Application.AppBase {
     }
   }
 
-  (:glance)
   function onPosition(info as Position.Info) as Void {
     var degrees = info.position.toDegrees();
     $.saveLocation(degrees);
     $.loadSimpleForecastForLocation(method(:onReceive), false);
   }
 
-  (:glance)
+  // Only in the app: in the glance, the process is closed before a fix
+  // arrives, so it only cost time on every glance (Værvarsel measured
+  // 12 ms). Without the app, the background sync uses the watch's weather
+  // location or an activity's (see getLocation).
   function fetchPositionIfStale() {
     if ($.getUseLocation()) {
       var location = $.getLocation();
@@ -204,15 +212,25 @@ class skredvarselGarminApp extends Application.AppBase {
     return $.getAppInitialView(self);
   }
 
+  // Kept short, since the glance's first frame holds up scrolling through
+  // the glances. The background sync is registered when the app starts,
+  // after each background run and when the settings change instead, and
+  // the GPS is only used by the app (see fetchPositionIfStale).
   (:glance)
   public function getGlanceView() {
-    $.registerTemporalEvent();
-
-    if ($.getEnableBackgroundFetching() && self has :fetchPositionIfStale) {
-      fetchPositionIfStale();
-    }
-
     return [new GlanceView()];
+  }
+
+  // The settings were changed in the phone app (or the simulator). Forget
+  // the cached values, and register or remove the background sync, which
+  // the glance used to do every time it was shown.
+  (:glance)
+  function onSettingsChanged() as Void {
+    $.enableBackgroundFetching = null;
+    $.useLocation = null;
+    $.useWatchLanguage = null;
+    $.registerTemporalEvent();
+    Ui.requestUpdate();
   }
 
   function getServiceDelegate() {

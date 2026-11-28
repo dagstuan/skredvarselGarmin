@@ -17,6 +17,10 @@ class ServiceDelegate extends System.ServiceDelegate {
   }
 
   public function onTemporalEvent() as Void {
+    // Here and at the app start rather than in onStart, which also runs
+    // for the glance.
+    $.resetStorageCacheIfRequired();
+
     if ($.Debug) {
       $.log(
         "Temporal event triggered. Reloading region data and updating complication."
