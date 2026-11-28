@@ -126,6 +126,7 @@ function getAppInitialView(
   // Here rather than in onStart, which also runs each time the glance comes
   // into view (see the comment there).
   $.resetStorageCacheIfRequired();
+  $.ensureGlanceSection();
   $.updateComplicationIfExists();
 
   if ($.getHasSubscription() == false) {
@@ -229,6 +230,7 @@ class skredvarselGarminApp extends Application.AppBase {
     $.enableBackgroundFetching = null;
     $.useLocation = null;
     $.useWatchLanguage = null;
+    $.glanceNeedsReload = true;
     $.registerTemporalEvent();
     Ui.requestUpdate();
   }
@@ -237,6 +239,10 @@ class skredvarselGarminApp extends Application.AppBase {
     return [new ServiceDelegate()];
   }
 
+  // The background process has finished (fetchedData is true if it
+  // reloaded anything). Also called when the app or glance starts after a
+  // background run.
+  (:glance)
   public function onBackgroundData(
     fetchedData as Application.PersistableType
   ) as Void {
@@ -247,6 +253,7 @@ class skredvarselGarminApp extends Application.AppBase {
     }
 
     if (fetchedData == true) {
+      $.glanceNeedsReload = true;
       Ui.requestUpdate();
     }
 

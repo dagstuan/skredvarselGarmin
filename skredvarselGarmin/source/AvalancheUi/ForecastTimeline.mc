@@ -48,6 +48,8 @@ module AvalancheUi {
     :height as Numeric,
     :regionId as String,
     :regionName as String,
+    // Optional: looked up from :regionId if needed and not given.
+    :shortRegionName as String?,
     :forecast as SimpleAvalancheForecast,
     :isLocationForecast as Boolean,
   };
@@ -102,21 +104,23 @@ module AvalancheUi {
       availableTitleWidth -= locationIconGap + locationIcon.getWidth();
     }
 
-    var preferredRegionName = regionName;
-    if (
-      dc.getTextWidthInPixels(preferredRegionName, Gfx.FONT_GLANCE) >
-      availableTitleWidth
-    ) {
-      preferredRegionName = $.getShortRegionName(regionId);
-    }
-
-    var titleText = fitTextWithEllipsis(
-      dc,
-      preferredRegionName,
-      Gfx.FONT_GLANCE,
-      availableTitleWidth
-    );
+    // Measured once if the name fits, which it usually does: each
+    // measurement takes a few ms, and the glance's first frame holds up
+    // scrolling through the glances.
+    var titleText = regionName;
     var titleTextWidth = dc.getTextWidthInPixels(titleText, Gfx.FONT_GLANCE);
+    if (titleTextWidth > availableTitleWidth) {
+      var shortRegionName = settings[:shortRegionName] as String?;
+      titleText = fitTextWithEllipsis(
+        dc,
+        shortRegionName != null
+          ? shortRegionName
+          : $.getShortRegionName(regionId),
+        Gfx.FONT_GLANCE,
+        availableTitleWidth
+      );
+      titleTextWidth = dc.getTextWidthInPixels(titleText, Gfx.FONT_GLANCE);
+    }
 
     dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
     dc.drawText(
@@ -150,7 +154,7 @@ module AvalancheUi {
         continue;
       }
 
-      var validTo = $.parseDate(validity[1]);
+      var validTo = $.toMoment(validity[1]);
       if (validTo.lessThan(earlyCutoffTime)) {
         continue;
       }
@@ -164,7 +168,7 @@ module AvalancheUi {
         }
       }
 
-      var validFrom = $.parseDate(validity[0]);
+      var validFrom = $.toMoment(validity[0]);
       if (validFrom.lessThan(earlyCutoffTime)) {
         var durationToShow = validTo.compare(earlyCutoffTime);
         lengthThisElem = lengthThisElem * (durationToShow / oneDaySeconds);

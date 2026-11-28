@@ -83,6 +83,15 @@ function parseDate(dateString as String) as Time.Moment {
   return utcMoment.subtract(timeZoneOffsetDuration);
 }
 
+// A validity time: a date string from the API, or seconds since the epoch
+// as the glance section stores it (see writeGlanceSection).
+(:glance)
+function toMoment(value as String or Number) as Time.Moment {
+  return value instanceof Lang.Number
+    ? new Time.Moment(value)
+    : $.parseDate(value as String);
+}
+
 function isToday(shortInfo as Gregorian.Info) {
   var today = Gregorian.info($.getToday(), Time.FORMAT_SHORT);
 

@@ -18,8 +18,10 @@ class ServiceDelegate extends System.ServiceDelegate {
 
   public function onTemporalEvent() as Void {
     // Here and at the app start rather than in onStart, which also runs
-    // for the glance.
+    // for the glance. Before anything that can exit early, so the glance
+    // gets its section even when the reload is skipped.
     $.resetStorageCacheIfRequired();
+    $.ensureGlanceSection();
 
     if ($.Debug) {
       $.log(

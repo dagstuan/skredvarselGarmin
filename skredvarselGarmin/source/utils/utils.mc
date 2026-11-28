@@ -160,10 +160,17 @@ function canMakeWebRequest() as Boolean {
   );
 }
 
+// Cached, since System.getDeviceSettings is slow (~5 ms on a fenix 8) and
+// the glance can draw often.
+(:glance)
+var deviceScreenWidth as Number?;
+
 (:glance)
 function getDeviceScreenWidth() as Number {
-  var deviceSettings = System.getDeviceSettings();
-  return deviceSettings.screenWidth;
+  if ($.deviceScreenWidth == null) {
+    $.deviceScreenWidth = System.getDeviceSettings().screenWidth;
+  }
+  return $.deviceScreenWidth;
 }
 
 function getDeviceScreenHeight() as Number {

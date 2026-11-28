@@ -127,6 +127,9 @@ class WebRequestDelegate {
       Storage.deleteValue(_storageKey);
       var dataWithoutTexts = storeTexts(data);
       Storage.setValue(_storageKey, [dataWithoutTexts, Time.now().value()]);
+      if ($.isGlanceForecastKey(_storageKey)) {
+        $.writeGlanceSection();
+      }
     } else if (responseCode == 401) {
       if ($.Debug) {
         $.log("Api responded with 401. No subscription for user.");

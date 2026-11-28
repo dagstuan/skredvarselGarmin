@@ -35,6 +35,7 @@ function getSelectedRegionIds() as Array<String> {
 (:background)
 function setSelectedRegionIdsInStorage(regionIds as Array<String>) {
   Storage.setValue("selectedRegionIds", regionIds);
+  $.writeGlanceSection();
 }
 
 (:background)
