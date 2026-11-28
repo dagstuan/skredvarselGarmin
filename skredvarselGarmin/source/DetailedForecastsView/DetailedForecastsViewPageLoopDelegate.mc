@@ -35,11 +35,17 @@ class DetailedForecastViewPageLoopDelegate extends DetailedForecastViewDelegate 
     var numWarnings = _detailedWarnings.size();
 
     if (
-      (dataAge > $.TIME_TO_CONSIDER_DATA_STALE || numWarnings <= 1) &&
-      $.canMakeWebRequest()
+      $.canMakeWebRequest() &&
+      ($.shouldFetchForecast(
+        $.getDetailedWarningsCacheKeyForRegion(settings[:regionId]),
+        dataAge
+      ) ||
+        numWarnings <= 1)
     ) {
       if ($.Debug) {
-        $.log("Stale forecast, try to reload in background");
+        $.log(
+          "Detailed forecast not fetched since launch or stale. Reloading in background."
+        );
       }
 
       _view.setIsLoading(true);

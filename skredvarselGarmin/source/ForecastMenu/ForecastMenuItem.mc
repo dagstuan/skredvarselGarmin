@@ -46,10 +46,17 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
     );
 
     getForecastFromCache();
-    if (_forecastData == null || _dataAge > $.TIME_TO_CONSIDER_DATA_STALE) {
+    if (
+      $.shouldFetchForecast(
+        _isLocationForecast
+          ? "location_simple_forecast"
+          : $.getSimpleForecastCacheKeyForRegion(_regionId),
+        _forecastData != null ? _dataAge : null
+      )
+    ) {
       if ($.Debug) {
         $.log(
-          "Null or stale simple forecast for menu item, try to reload in background"
+          "Simple forecast for menu item not fetched since launch or stale. Reloading in background."
         );
       }
 

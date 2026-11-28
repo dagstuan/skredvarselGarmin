@@ -36,6 +36,9 @@ public class ForecastMenuDelegate extends Ui.Menu2InputDelegate {
           _loadingView = new LoadingView();
           Ui.pushView(_loadingView, new LoadingViewDelegate(), Ui.SLIDE_BLINK);
 
+          $.markFetchedSinceLaunch(
+            $.getDetailedWarningsCacheKeyForRegion(_regionId)
+          );
           $.loadDetailedWarningsForRegion(_regionId, method(:onReceive), true);
         } else {
           var warnings = data[0];
