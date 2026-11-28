@@ -12,6 +12,19 @@ using AvalancheUi;
 // ignored, since DetailedForecastView.onDrag moves the pages.
 var isLatestTouchDragged as Boolean = false;
 
+// [region id, name] of the region last shown, so changing day doesn't load
+// the region names resource again.
+var detailedForecastRegionName as [String, String]?;
+
+function getDetailedForecastRegionName(regionId as String) as String {
+  var cached = $.detailedForecastRegionName;
+  if (cached == null || !cached[0].equals(regionId)) {
+    cached = [regionId, $.getRegionName(regionId)];
+    $.detailedForecastRegionName = cached;
+  }
+  return cached[1];
+}
+
 typedef DetailedForecastViewSettings as {
   :regionId as String,
   :index as Number,
@@ -75,6 +88,8 @@ class DetailedForecastView extends Ui.View {
   private var _previousDragSampleTime as Number = 0;
   private var _currentElement as Number = 0;
   private var _numElements as Number?;
+  // Read once per day shown, see setWarning.
+  private var _textSectionParts as TextSectionParts = [[], []];
 
   private var _pageIndicator as AvalancheUi.PageIndicator =
     new AvalancheUi.PageIndicator();
@@ -212,7 +227,7 @@ class DetailedForecastView extends Ui.View {
 
     _header = new DetailedForecastHeader({
       :dc => dc,
-      :regionName => $.getRegionName(_regionId),
+      :regionName => $.getDetailedForecastRegionName(_regionId),
       :validityDate => $.getHumanReadableDateText(validityDate),
       :locY => 0,
       :locX => 0,
@@ -266,6 +281,7 @@ class DetailedForecastView extends Ui.View {
       :regionId => _regionId,
       :warnings => _warnings,
       :index => _index,
+      :textSectionParts => _textSectionParts,
       :height => _mainContentHeight,
       :fullWidth => _width,
     });
@@ -444,10 +460,10 @@ class DetailedForecastView extends Ui.View {
     _mainContent = null;
     _footer = null;
 
+    _textSectionParts = $.getTextSectionParts(_regionId, _warnings, _index);
     _numElements = $.getNumDetailedForecastElements(
-      _regionId,
-      _warnings,
-      _index
+      _warning,
+      _textSectionParts
     );
     _forecastElementsIndicator = new AvalancheUi.ForecastElementsIndicator(
       _numElements

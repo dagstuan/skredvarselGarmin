@@ -17,6 +17,8 @@ typedef DetailedForecastElementsSettings as {
   :regionId as String,
   :warnings as Array<DetailedAvalancheWarning>,
   :index as Number,
+  // From getTextSectionParts, read once by DetailedForecastView.
+  :textSectionParts as TextSectionParts,
   :locY as Numeric,
   :height as Numeric,
   :fullWidth as Numeric,
@@ -27,14 +29,19 @@ function hasText(text as String?) as Boolean {
   return text != null && text.length() > 0;
 }
 
-// [snowpack history parts, mountain weather parts] for the warning at index.
-// Mountain weather is shown for the day and the day before it, newest first.
+// [snowpack history parts, mountain weather parts].
+typedef TextSectionParts as
+  [Array<AvalancheUi.TextSectionPart>, Array<AvalancheUi.TextSectionPart>];
+
+// The TextSectionParts for the warning at index. Mountain weather is shown
+// for the day and the day before it, newest first. Reads the texts from
+// Storage, so call it once per day shown.
 (:noLimitedBackgroundMemory)
 function getTextSectionParts(
   regionId as String,
   warnings as Array<DetailedAvalancheWarning>,
   index as Number
-) as [Array<AvalancheUi.TextSectionPart>, Array<AvalancheUi.TextSectionPart>] {
+) as TextSectionParts {
   var snowpackParts = [] as Array<AvalancheUi.TextSectionPart>;
   var weatherParts = [] as Array<AvalancheUi.TextSectionPart>;
 
@@ -63,32 +70,29 @@ function getTextSectionParts(
   return [snowpackParts, weatherParts];
 }
 
-// Main text, one page per avalanche problem, then snowpack history and
-// mountain weather when present.
-(:noLimitedBackgroundMemory)
-function getNumDetailedForecastElements(
+// Watches with limited background memory neither fetch nor show the texts.
+(:limitedBackgroundMemory)
+function getTextSectionParts(
   regionId as String,
   warnings as Array<DetailedAvalancheWarning>,
   index as Number
+) as TextSectionParts {
+  return [[], []];
+}
+
+// Main text, one page per avalanche problem, then snowpack history and
+// mountain weather when present.
+function getNumDetailedForecastElements(
+  warning as DetailedAvalancheWarning,
+  textSectionParts as TextSectionParts
 ) as Number {
-  var numElements =
-    (warnings[index]["avalancheProblems"] as Array).size() + 1;
-  var parts = $.getTextSectionParts(regionId, warnings, index);
-  for (var i = 0; i < parts.size(); i++) {
-    if (parts[i].size() > 0) {
+  var numElements = (warning["avalancheProblems"] as Array).size() + 1;
+  for (var i = 0; i < textSectionParts.size(); i++) {
+    if (textSectionParts[i].size() > 0) {
       numElements += 1;
     }
   }
   return numElements;
-}
-
-(:limitedBackgroundMemory)
-function getNumDetailedForecastElements(
-  regionId as String,
-  warnings as Array<DetailedAvalancheWarning>,
-  index as Number
-) as Number {
-  return (warnings[index]["avalancheProblems"] as Array).size() + 1;
 }
 
 public class DetailedForecastElements {
@@ -96,6 +100,10 @@ public class DetailedForecastElements {
   // How far, in pages, a page must be dragged sideways to change page,
   // unless it is flicked.
   private const DRAG_THRESHOLD = 0.25;
+  // Only the visible page is built when the view is shown, so changing day
+  // is quick. The pages next to it are built one per frame from this many
+  // ticks later, after the slide to the new day, ready for paging.
+  private const TICKS_BEFORE_BUILDING_NEIGHBOURS = 4;
 
   private var _regionId as String;
   private var _warning as DetailedAvalancheWarning;
@@ -121,7 +129,10 @@ public class DetailedForecastElements {
   private var _currentPage = 0;
   private var _numElements as Number;
 
+  // Built when first needed, see getElement.
   private var _elements as Array<AvalancheForecastElement?>;
+  private var _textSectionParts as TextSectionParts;
+  private var _ticks as Number = 0;
 
   private var _seeFullForecastText as String =
     $.getForecastLanguage() == 1
@@ -139,18 +150,13 @@ public class DetailedForecastElements {
     _areaHeight = settings[:height];
     _x0 = _fullWidth / 2 - _areaWidth / 2;
 
+    _textSectionParts = settings[:textSectionParts];
     _numElements = $.getNumDetailedForecastElements(
-      _regionId,
-      _warnings,
-      _index
+      _warning,
+      _textSectionParts
     );
     _elements = new [_numElements];
-    setupElements(settings[:dc]);
-
-    var currentElement = _elements[_currentPage];
-    if (currentElement != null) {
-      currentElement.onShow();
-    }
+    getElement(settings[:dc], _currentPage);
   }
 
   public function onHide() {
@@ -163,6 +169,7 @@ public class DetailedForecastElements {
   }
 
   public function onTick() {
+    _ticks += 1;
     for (var i = 0; i < _elements.size(); i++) {
       if (_elements[i] != null) {
         _elements[i].onTick();
@@ -288,55 +295,92 @@ public class DetailedForecastElements {
     Ui.requestUpdate();
   }
 
-  private function setupElements(dc as Gfx.Dc) {
+  // The page at index, built if it isn't yet. The current page is shown
+  // when built.
+  private function getElement(
+    dc as Gfx.Dc,
+    index as Number
+  ) as AvalancheForecastElement {
+    var element = _elements[index];
+    if (element != null) {
+      return element;
+    }
+
     var avalancheProblems = _warning["avalancheProblems"] as Array;
     var numProblems = avalancheProblems.size();
-
-    _elements[0] = new AvalancheUi.MainText({
-      :dc => dc,
-      :text => getMainText(),
-      :emergencyWarning => _warning["emergencyWarning"],
-      :width => _areaWidth,
-      :height => _areaHeight,
-    });
-
-    for (var i = 0; i < numProblems; i++) {
-      _elements[i + 1] = new AvalancheUi.AvalancheProblemUi({
+    if (index == 0) {
+      element = new AvalancheUi.MainText({
         :dc => dc,
-        :problem => avalancheProblems[i],
+        :text => getMainText(),
+        :emergencyWarning => _warning["emergencyWarning"],
         :width => _areaWidth,
         :height => _areaHeight,
       });
+    } else if (index <= numProblems) {
+      element = new AvalancheUi.AvalancheProblemUi({
+        :dc => dc,
+        :problem => avalancheProblems[index - 1],
+        :width => _areaWidth,
+        :height => _areaHeight,
+      });
+    } else {
+      element = createTextElement(dc, index - numProblems - 1);
     }
 
-    setupTextElements(dc, numProblems + 1);
+    _elements[index] = element;
+    if (index == _currentPage) {
+      element.onShow();
+    }
+    return element;
   }
 
-  // Snowpack history and mountain weather pages, starting at nextIndex.
+  // The nth of the snowpack history and mountain weather pages that have
+  // text.
   (:noLimitedBackgroundMemory)
-  private function setupTextElements(dc as Gfx.Dc, nextIndex as Number) {
-    var parts = $.getTextSectionParts(_regionId, _warnings, _index);
+  private function createTextElement(
+    dc as Gfx.Dc,
+    n as Number
+  ) as AvalancheForecastElement {
     var titles = [
       $.getOrLoadResourceString("Snødekkehistorikk", :SnowpackHistory),
       $.getOrLoadResourceString("Fjellvær", :MountainWeather),
     ];
-
-    for (var i = 0; i < parts.size(); i++) {
-      if (parts[i].size() > 0) {
-        _elements[nextIndex] = new AvalancheUi.TextSection({
-          :dc => dc,
-          :title => titles[i],
-          :parts => parts[i],
-          :width => _areaWidth,
-          :height => _areaHeight,
-        });
-        nextIndex += 1;
+    for (var i = 0; i < _textSectionParts.size(); i++) {
+      if (_textSectionParts[i].size() > 0) {
+        if (n == 0) {
+          return new AvalancheUi.TextSection({
+            :dc => dc,
+            :title => titles[i],
+            :parts => _textSectionParts[i],
+            :width => _areaWidth,
+            :height => _areaHeight,
+          });
+        }
+        n -= 1;
       }
     }
+    throw new SkredvarselGarminException("No text section for this page.");
   }
 
+  // Never called: these watches have no text pages.
   (:limitedBackgroundMemory)
-  private function setupTextElements(dc as Gfx.Dc, nextIndex as Number) {}
+  private function createTextElement(
+    dc as Gfx.Dc,
+    n as Number
+  ) as AvalancheForecastElement {
+    throw new SkredvarselGarminException("No text pages on this watch.");
+  }
+
+  // Builds one of the pages next to the current one, if one isn't built yet.
+  private function buildNeighbour(dc as Gfx.Dc) as Void {
+    var next = (_currentPage + 1) % _numElements;
+    var previous = (_currentPage - 1 + _numElements) % _numElements;
+    if (_elements[next] == null) {
+      getElement(dc, next);
+    } else if (_elements[previous] == null) {
+      getElement(dc, previous);
+    }
+  }
 
   public function draw(dc as Gfx.Dc, y0 as Numeric) {
     if ($.DrawOutlines) {
@@ -355,8 +399,12 @@ public class DetailedForecastElements {
         pagesAway += _numElements;
       }
       if (pagesAway.abs() < 1) {
-        _elements[i].draw(dc, _x0 + pagesAway * _fullWidth, y0);
+        getElement(dc, i).draw(dc, _x0 + pagesAway * _fullWidth, y0);
       }
+    }
+
+    if (_ticks >= TICKS_BEFORE_BUILDING_NEIGHBOURS && _numElements > 1) {
+      buildNeighbour(dc);
     }
   }
 

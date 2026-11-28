@@ -197,9 +197,14 @@ function getDeviceScreenWidth() as Number {
   return $.deviceScreenWidth;
 }
 
+// Cached like deviceScreenWidth: each detailed forecast view needs it.
+var deviceScreenHeight as Number?;
+
 function getDeviceScreenHeight() as Number {
-  var deviceSettings = System.getDeviceSettings();
-  return deviceSettings.screenHeight;
+  if ($.deviceScreenHeight == null) {
+    $.deviceScreenHeight = System.getDeviceSettings().screenHeight;
+  }
+  return $.deviceScreenHeight;
 }
 
 (:glance)
