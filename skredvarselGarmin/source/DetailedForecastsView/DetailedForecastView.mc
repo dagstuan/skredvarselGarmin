@@ -8,17 +8,9 @@ using Toybox.Timer;
 
 using AvalancheUi;
 
-// True if the latest touch was reported as a drag. Swipes are then ignored,
-// since DetailedForecastView.onDrag handles the touch. Global, since the
-// swipe can arrive after a drag switched to another day's view.
+// True if the latest touch was reported as a drag. Sideways swipes are then
+// ignored, since DetailedForecastView.onDrag moves the pages.
 var isLatestTouchDragged as Boolean = false;
-
-enum DetailedForecastDragResult {
-  DRAG_IGNORED,
-  DRAG_HANDLED,
-  DRAG_TO_NEXT_DAY,
-  DRAG_TO_PREVIOUS_DAY,
-}
 
 typedef DetailedForecastViewSettings as {
   :regionId as String,
@@ -34,14 +26,13 @@ class DetailedForecastView extends Ui.View {
     DRAG_MODE_NONE,
     DRAG_MODE_UNDECIDED,
     DRAG_MODE_TEXT,
-    DRAG_MODE_PULL,
     DRAG_MODE_SIDEWAYS,
   }
   // Movement before a drag counts as horizontal or vertical.
   private const DRAG_SLOP = 8;
-  // Releasing a pull or sideways drag at least this fast, in screens per
-  // second, flicks to the next or previous day or page, even if it wasn't
-  // dragged far enough.
+  // Releasing a sideways drag at least this fast, in screens per second,
+  // flicks to the next or previous page, even if it wasn't dragged far
+  // enough.
   private const FLICK_SPEED = 1.5;
   // The speed of a drag is measured over at least this long. Drag events
   // can come only a millisecond apart, too close to measure speed between.
@@ -72,18 +63,16 @@ class DetailedForecastView extends Ui.View {
   private var _dragStartY as Numeric = 0;
   private var _lastDragX as Numeric = 0;
   private var _lastDragY as Numeric = 0;
+  // Whether the latest touch dragged the text. A vertical swipe then
+  // doesn't change day. Not reset when the drag stops, since the swipe can
+  // come after that.
+  private var _isLatestTouchDraggingText as Boolean = false;
   // Where the finger was at two earlier times, at least
-  // DRAG_SPEED_SAMPLE_MS apart, to measure how fast it moves.
+  // DRAG_SPEED_SAMPLE_MS apart, to measure how fast it moves sideways.
   private var _dragSampleX as Numeric = 0;
-  private var _dragSampleY as Numeric = 0;
   private var _dragSampleTime as Number = 0;
   private var _previousDragSampleX as Numeric = 0;
-  private var _previousDragSampleY as Numeric = 0;
   private var _previousDragSampleTime as Number = 0;
-
-  // How far the page is pulled to change day. Negative when pulled up, towards
-  // the next day. Public, so it can be animated back.
-  public var pullOffset as Numeric = 0;
   private var _currentElement as Number = 0;
   private var _numElements as Number?;
 
@@ -194,9 +183,9 @@ class DetailedForecastView extends Ui.View {
     dc.setColor(Gfx.COLOR_BLACK, Gfx.COLOR_BLACK);
     dc.clear();
 
-    _header.draw(dc, pullOffset);
+    _header.draw(dc);
 
-    var dangerLevelY0 = _headerHeight + pullOffset;
+    var dangerLevelY0 = _headerHeight;
     if ($.DrawOutlines) {
       $.drawOutline(dc, 0, dangerLevelY0, _width, _dangerLevelHeight);
     }
@@ -212,10 +201,6 @@ class DetailedForecastView extends Ui.View {
 
     var footerY0 = mainContentY0 + _mainContentHeight;
     _footer.draw(dc, footerY0);
-
-    if (pullOffset != 0) {
-      drawPullTarget(dc);
-    }
 
     _pageIndicator.draw(dc, _numWarnings, _index);
 
@@ -300,10 +285,10 @@ class DetailedForecastView extends Ui.View {
 
   // Touch dragging. A vertical drag that starts on text that scrolls drags
   // the text, unless the text is already at the end in that direction. Other
-  // vertical drags pull the page towards the next or previous day, showing
-  // that day at the edge, and change to it when released far enough.
-  // Horizontal drags move the pages of the forecast sideways.
-  public function onDrag(evt as Ui.DragEvent) as DetailedForecastDragResult {
+  // vertical drags are left to the swipe, which changes day. Horizontal drags
+  // move the pages of the forecast sideways. Returns whether the drag was
+  // handled.
+  public function onDrag(evt as Ui.DragEvent) as Boolean {
     var coordinates = evt.getCoordinates();
     var x = coordinates[0];
     var y = coordinates[1];
@@ -312,11 +297,10 @@ class DetailedForecastView extends Ui.View {
     if (type == Ui.DRAG_TYPE_START) {
       $.isLatestTouchDragged = true;
       _dragMode = DRAG_MODE_UNDECIDED;
+      _isLatestTouchDraggingText = false;
       _dragSampleX = x;
-      _dragSampleY = y;
       _dragSampleTime = System.getTimer();
       _previousDragSampleX = x;
-      _previousDragSampleY = y;
       _previousDragSampleTime = _dragSampleTime;
       _dragStartX = x;
       _dragStartY = y;
@@ -331,14 +315,10 @@ class DetailedForecastView extends Ui.View {
           ? _mainContent.getScrollPosition()
           : null;
 
-      // Grabbing the page while it springs back.
-      if (pullOffset != 0 && Ui has :cancelAllAnimations) {
-        Ui.cancelAllAnimations();
-      }
       if (_mainContent != null) {
         _mainContent.finishAnimation();
       }
-      return DRAG_IGNORED;
+      return false;
     }
 
     if (_dragMode == DRAG_MODE_UNDECIDED) {
@@ -353,44 +333,41 @@ class DetailedForecastView extends Ui.View {
     var now = System.getTimer();
     if (now - _dragSampleTime >= DRAG_SPEED_SAMPLE_MS) {
       _previousDragSampleX = _dragSampleX;
-      _previousDragSampleY = _dragSampleY;
       _previousDragSampleTime = _dragSampleTime;
       _dragSampleX = x;
-      _dragSampleY = y;
       _dragSampleTime = now;
     }
     if (_dragMode == DRAG_MODE_TEXT) {
       _mainContent.dragBy(dy);
-    } else if (_dragMode == DRAG_MODE_PULL) {
-      var maxPull = getPullThreshold() * 1.3;
-      pullOffset = $.clamp(pullOffset + dy, -maxPull, maxPull);
     } else if (_dragMode == DRAG_MODE_SIDEWAYS) {
       _mainContent.dragSidewaysBy(dx);
     }
     Ui.requestUpdate();
 
     // Only handled when dragging, so taps still work.
-    var result =
-      _dragMode == DRAG_MODE_UNDECIDED || _dragMode == DRAG_MODE_NONE
-        ? DRAG_IGNORED
-        : DRAG_HANDLED;
+    var isHandled =
+      _dragMode == DRAG_MODE_TEXT || _dragMode == DRAG_MODE_SIDEWAYS;
     if (type == Ui.DRAG_TYPE_STOP) {
-      if (_dragMode == DRAG_MODE_PULL) {
-        result = releasePull(getFlick(_previousDragSampleY - y, _height, now));
-      } else if (_dragMode == DRAG_MODE_SIDEWAYS) {
+      if (_dragMode == DRAG_MODE_SIDEWAYS) {
         _currentElement = _mainContent.releaseSidewaysDrag(
           getFlick(_previousDragSampleX - x, _width, now)
         );
       }
       _dragMode = DRAG_MODE_NONE;
     }
-    return result;
+    return isHandled;
   }
 
-  // 1 if the finger was flicked up or left, towards the next day or page, -1
-  // if flicked down or right, otherwise 0. moved is how far the finger moved
-  // up or left over the last 100 to 200 ms, or since the start of a shorter
-  // drag, and screenSize the height or width of the screen.
+  // Whether the latest touch dragged the text, so a vertical swipe shouldn't
+  // change day.
+  public function isLatestTouchDraggingText() as Boolean {
+    return _isLatestTouchDraggingText;
+  }
+
+  // 1 if the finger was flicked left, towards the next page, -1 if flicked
+  // right, otherwise 0. moved is how far the finger moved left over the last
+  // 100 to 200 ms, or since the start of a shorter drag, and screenSize the
+  // width of the screen.
   private function getFlick(
     moved as Numeric,
     screenSize as Numeric,
@@ -423,114 +400,10 @@ class DetailedForecastView extends Ui.View {
       (dy < 0 ? _dragStartScrollPosition < 1 : _dragStartScrollPosition > 0)
     ) {
       _dragMode = DRAG_MODE_TEXT;
+      _isLatestTouchDraggingText = true;
     } else {
-      _dragMode = DRAG_MODE_PULL;
+      _dragMode = DRAG_MODE_NONE;
     }
-  }
-
-  // Changes day if the page is pulled far enough or flicked the way it is
-  // pulled, otherwise springs back. flick is as returned by getFlick.
-  private function releasePull(flick as Number) as DetailedForecastDragResult {
-    var isPulledUp = pullOffset < 0;
-    if (
-      pullOffset.abs() >= getPullThreshold() ||
-      (flick > 0 && isPulledUp) ||
-      (flick < 0 && pullOffset > 0)
-    ) {
-      return isPulledUp ? DRAG_TO_NEXT_DAY : DRAG_TO_PREVIOUS_DAY;
-    }
-
-    Ui.animate(
-      self,
-      :pullOffset,
-      Ui.ANIM_TYPE_EASE_OUT,
-      pullOffset,
-      0,
-      0.2,
-      null
-    );
-    return DRAG_HANDLED;
-  }
-
-  // How far the page must be pulled to change day: until the whole pull
-  // strip is visible, with some space to the edge of the screen. The strip
-  // has a gap, two lines of text, a gap and the chevron, as in
-  // drawPullTarget.
-  private function getPullThreshold() as Numeric {
-    return $.max([
-      _height * 0.25,
-      Gfx.getFontHeight(Gfx.FONT_XTINY) * (0.3 + 2 + 0.3 + 0.3 + 0.8),
-    ]);
-  }
-
-  // The day the page is pulled towards, in the space it was pulled from.
-  private function drawPullTarget(dc as Gfx.Dc) as Void {
-    var isNextDay = pullOffset < 0;
-    var targetIndex = isNextDay
-      ? (_index + 1) % _numWarnings
-      : (_index - 1 + _numWarnings) % _numWarnings;
-    var target = _warnings[targetIndex];
-
-    var areaHeight = pullOffset.abs();
-    var areaY0 = isNextDay ? _height - areaHeight : 0;
-    dc.setColor(Gfx.COLOR_BLACK, Gfx.COLOR_BLACK);
-    dc.fillRectangle(0, areaY0, _width, areaHeight);
-
-    // The line and chevron turn white when releasing changes day.
-    var edgeY = isNextDay ? areaY0 : areaHeight;
-    dc.setColor(
-      areaHeight >= getPullThreshold() ? Gfx.COLOR_WHITE : Gfx.COLOR_DK_GRAY,
-      Gfx.COLOR_TRANSPARENT
-    );
-    dc.drawLine(0, edgeY, _width, edgeY);
-
-    var font = Gfx.FONT_XTINY;
-    var lineHeight = Gfx.getFontHeight(font);
-    var gap = lineHeight * 0.3;
-
-    var textY0 = isNextDay ? edgeY + gap : edgeY - gap - lineHeight * 2;
-
-    // The chevron is on the far side of the text, pointing towards the edge
-    // the day comes from: down below the next day, up above the previous day.
-    var chevronBaseY = isNextDay ? textY0 + lineHeight * 2 + gap : textY0 - gap;
-    var chevronTipY = chevronBaseY + lineHeight * 0.3 * (isNextDay ? 1 : -1);
-    var chevronHalfWidth = lineHeight * 0.4;
-    dc.setPenWidth(3);
-    dc.drawLine(
-      _width / 2 - chevronHalfWidth,
-      chevronBaseY,
-      _width / 2,
-      chevronTipY
-    );
-    dc.drawLine(
-      _width / 2,
-      chevronTipY,
-      _width / 2 + chevronHalfWidth,
-      chevronBaseY
-    );
-    dc.setPenWidth(1);
-
-    dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
-    dc.drawText(
-      _width / 2,
-      textY0,
-      font,
-      $.getHumanReadableDateText($.getDisplayDateForWarning(target)),
-      Gfx.TEXT_JUSTIFY_CENTER
-    );
-
-    var dangerLevel = target["dangerLevel"];
-    dc.setColor($.colorize(dangerLevel), Gfx.COLOR_TRANSPARENT);
-    dc.drawText(
-      _width / 2,
-      textY0 + lineHeight,
-      font,
-      Lang.format("$1$ $2$", [
-        $.getOrLoadResourceString("Faregrad", :Level),
-        dangerLevel,
-      ]),
-      Gfx.TEXT_JUSTIFY_CENTER
-    );
   }
 
   public function goToNextVisibleElement() {

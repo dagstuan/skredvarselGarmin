@@ -52,6 +52,10 @@ class DetailedForecastViewDelegate extends Ui.BehaviorDelegate {
     return true;
   }
 
+  public function onDrag(evt as Ui.DragEvent) as Boolean {
+    return _view.onDrag(evt);
+  }
+
   public function onSwipe(evt as Ui.SwipeEvent) as Boolean {
     var direction = evt.getDirection();
     if (direction != Ui.SWIPE_LEFT && direction != Ui.SWIPE_RIGHT) {

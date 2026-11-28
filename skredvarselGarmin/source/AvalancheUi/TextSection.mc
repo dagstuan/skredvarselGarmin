@@ -1,6 +1,7 @@
 import Toybox.Lang;
 
 using Toybox.Graphics as Gfx;
+using Toybox.Math;
 
 module AvalancheUi {
   // [header, text]
@@ -16,9 +17,14 @@ module AvalancheUi {
 
   // Auto scrolling parts, each with a header and a text. The title is joined
   // with each header ("Fjellvær, i dag") to save space, and scrolls with the
-  // text. Unlike ScrollingText, the text is drawn directly instead of
-  // through a buffered bitmap, since long texts would need a bitmap too large
-  // for the memory on older watches.
+  // text.
+  //
+  // Drawing the whole text every frame made dragging lag, but one buffered
+  // bitmap for a long text, like ScrollingText uses, would be too large. So
+  // the content is drawn in tiles as tall as the text area, each once, and
+  // only the tiles around what's visible are kept. Watches without a
+  // separate graphics memory pool, or where a tile can't be created, draw
+  // the text directly.
   (:noLimitedBackgroundMemory)
   class TextSection {
     private const TICKS_AT_START_END = 20;
@@ -45,12 +51,19 @@ module AvalancheUi {
     private var _isVisible = false;
     private var _ticksPausedAfterDrag = 0;
 
+    // Tile index -> the content from index * _tileHeight, _tileHeight tall:
+    // the height of the text area in whole pixels.
+    private var _tiles as Dictionary<Number, Gfx.BufferedBitmap> = {};
+    private var _tileHeight as Number;
+    private var _useTiles as Boolean = Gfx has :createBufferedBitmap;
+
     public function initialize(settings as TextSectionSettings) {
       var dc = settings[:dc];
       var height = settings[:height];
 
       _width = settings[:width];
       _height = height;
+      _tileHeight = Math.ceil(height).toNumber();
 
       _titleLineHeight = Gfx.getFontHeight(_titleFont);
       _partGap = _titleLineHeight * 0.5;
@@ -92,6 +105,7 @@ module AvalancheUi {
 
     public function onHide() as Void {
       _isVisible = false;
+      _tiles = {};
     }
 
     public function onTick() as Void {
@@ -151,15 +165,93 @@ module AvalancheUi {
         return;
       }
 
-      var centerX = x0 + _width / 2;
-      var y1 = y0 + _height;
-
-      var partY0 = y0 + _contentOffset;
-      if (_contentHeight <= _height) {
-        partY0 = y0 + _height / 2 - _contentHeight / 2;
-      }
+      var contentY0 =
+        _contentHeight <= _height
+          ? y0 + _height / 2 - _contentHeight / 2
+          : y0 + _contentOffset;
 
       dc.setClip(x0, y0, _width, _height);
+      if (!_useTiles || !drawTiles(dc, x0, contentY0, y0)) {
+        drawParts(dc, x0, contentY0, y0, y0 + _height);
+      }
+      dc.clearClip();
+    }
+
+    // Draws the tiles visible in the text area, which starts at y0, with the
+    // content starting at contentY0. Returns false if a tile couldn't be
+    // created, and then stops using tiles.
+    private function drawTiles(
+      dc as Gfx.Dc,
+      x0 as Numeric,
+      contentY0 as Numeric,
+      y0 as Numeric
+    ) as Boolean {
+      var numTiles = Math.ceil(
+        _contentHeight / _tileHeight.toFloat()
+      ).toNumber();
+      var first = $.max([((y0 - contentY0) / _tileHeight).toNumber(), 0]);
+      var last = $.min(
+        ((y0 + _height - 1 - contentY0) / _tileHeight).toNumber(),
+        numTiles - 1
+      );
+
+      // Keep the visible tiles and their neighbours, for dragging back.
+      var keys = _tiles.keys();
+      for (var i = 0; i < keys.size(); i++) {
+        if (keys[i] < first - 1 || keys[i] > last + 1) {
+          _tiles.remove(keys[i]);
+        }
+      }
+
+      for (var i = first; i <= last; i++) {
+        var tile = _tiles[i];
+        if (tile == null) {
+          tile = createTile(i);
+          if (tile == null) {
+            _useTiles = false;
+            _tiles = {};
+            return false;
+          }
+          _tiles[i] = tile;
+        }
+        dc.drawBitmap(x0, contentY0 + i * _tileHeight, tile);
+      }
+      return true;
+    }
+
+    private function createTile(index as Number) as Gfx.BufferedBitmap? {
+      var tile = null;
+      try {
+        tile = $.newBufferedBitmap({
+          :width => Math.ceil(_width).toNumber(),
+          :height => _tileHeight,
+        });
+      } catch (ex) {
+        return null;
+      }
+      if (tile == null) {
+        return null;
+      }
+
+      var tileDc = tile.getDc();
+      if (tileDc has :setAntiAlias) {
+        tileDc.setAntiAlias(true);
+      }
+      drawParts(tileDc, 0, -index * _tileHeight, 0, _tileHeight);
+      return tile;
+    }
+
+    // Draws the parts that are between y0 and y1, with the content starting
+    // at contentY0.
+    private function drawParts(
+      dc as Gfx.Dc,
+      x0 as Numeric,
+      contentY0 as Numeric,
+      y0 as Numeric,
+      y1 as Numeric
+    ) as Void {
+      var centerX = x0 + _width / 2;
+      var partY0 = contentY0;
       for (var i = 0; i < _parts.size(); i++) {
         var part = _parts[i];
         var partY1 = partY0 + part[2] + part[3];
@@ -187,7 +279,6 @@ module AvalancheUi {
 
         partY0 = partY1 + _partGap;
       }
-      dc.clearClip();
     }
   }
 }
