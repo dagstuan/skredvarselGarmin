@@ -4,15 +4,27 @@ using Toybox.Graphics as Gfx;
 
 using AvalancheUi;
 
+// Set when the glance must read its settings and the stored forecast again:
+// when it's shown, and by onBackgroundData and onSettingsChanged.
+(:glance)
+var glanceNeedsReload as Lang.Boolean = true;
+
+// The watch starts a new glance process every time the glance comes into
+// view, and the time to its first frame holds up scrolling through the
+// glances. So the glance reads Storage once (see GLANCE_SECTION_KEY), only
+// when it's shown or something changed, and looks up everything it draws
+// then. The watch can call onUpdate often while the glance is visible:
+// devices with enough glance memory draw into a buffered bitmap once and
+// then only copy it.
 (:glance)
 class GlanceView extends Ui.GlanceView {
-  private var _hasSubscription as Lang.Boolean?;
-  private var _backgroundFetchingEnabled as Lang.Boolean = true;
-  private var _favoriteRegionId as Lang.String?;
-  private var _displayRegionId as Lang.String?;
-
-  private var _forecastData as SimpleForecastData?;
-  private var _dataAge as Lang.Number?;
+  // Loaded by load(). Null if there is no forecast to show.
+  private var _forecast as SimpleAvalancheForecast?;
+  private var _regionId as Lang.String or Lang.Number or Null;
+  private var _regionNames as [Lang.String, Lang.String]?;
+  private var _isLocationForecast as Lang.Boolean = false;
+  // Shown instead of the forecast.
+  private var _appNameText as Lang.String?;
 
   (:useBufferedBitmapOnGlance)
   private var _bufferedBitmap as Gfx.BufferedBitmap?;
@@ -20,23 +32,12 @@ class GlanceView extends Ui.GlanceView {
   private var _width as Lang.Number?;
   private var _height as Lang.Number?;
 
-  private var _appNameText as Ui.Resource?;
-
-  private var _useLocation as Lang.Boolean = false;
-  private var _displayingLocationForecast as Lang.Boolean = false;
-
   function initialize() {
     GlanceView.initialize();
   }
 
   function onShow() {
-    _hasSubscription = $.getHasSubscription();
-    _backgroundFetchingEnabled = $.getEnableBackgroundFetching();
-    _favoriteRegionId = $.getFavoriteRegionId();
-    _displayRegionId = _favoriteRegionId;
-    _useLocation = $.getUseLocation();
-    _displayingLocationForecast = false;
-    _appNameText = $.getOrLoadResourceString("Skredvarsel", :AppName);
+    $.glanceNeedsReload = true;
   }
 
   function onLayout(dc as Gfx.Dc) {
@@ -45,26 +46,15 @@ class GlanceView extends Ui.GlanceView {
   }
 
   function onUpdate(dc as Gfx.Dc) {
-    if (
-      _backgroundFetchingEnabled &&
-      _hasSubscription &&
-      (_favoriteRegionId != null || _useLocation) &&
-      _forecastData == null
-    ) {
-      if (_useLocation) {
-        loadLocationForecastDataForGlance();
-      } else if (_favoriteRegionId != null) {
-        setRegionForecastDataFromStorage();
+    if ($.glanceNeedsReload) {
+      $.glanceNeedsReload = false;
+      load();
+      if (self has :clearBufferedBitmap) {
+        clearBufferedBitmap();
       }
     }
 
-    if (
-      _backgroundFetchingEnabled == false ||
-      _hasSubscription == false ||
-      !(_favoriteRegionId != null || _useLocation) ||
-      _forecastData == null ||
-      _dataAge > $.TIME_TO_SHOW_LOADING
-    ) {
+    if (_forecast == null) {
       dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
       dc.drawText(
         0,
@@ -99,17 +89,17 @@ class GlanceView extends Ui.GlanceView {
   }
 
   function drawTimeline(dc as Gfx.Dc) {
+    var regionNames = _regionNames as [Lang.String, Lang.String];
     AvalancheUi.drawForecastTimeline(dc, {
       :locX => 0,
       :locY => 0,
       :width => _width,
       :height => _height,
-      :regionId => _displayRegionId,
-      :regionName => $.getRegionName(_displayRegionId),
-      :forecast => _displayingLocationForecast
-        ? (_forecastData as LocationAvalancheForecast)["warnings"]
-        : _forecastData,
-      :isLocationForecast => _displayingLocationForecast,
+      :regionId => _regionId,
+      :regionName => regionNames[0],
+      :shortRegionName => regionNames[1],
+      :forecast => _forecast,
+      :isLocationForecast => _isLocationForecast,
     });
   }
 
@@ -119,43 +109,55 @@ class GlanceView extends Ui.GlanceView {
   }
 
   function onHide() {
+    _forecast = null;
+    _regionNames = null;
     _appNameText = null;
-    _forecastData = null;
-    _dataAge = null;
     if (self has :clearBufferedBitmap) {
       clearBufferedBitmap();
     }
   }
 
-  function setRegionForecastDataFromStorage() as Void {
-    var data = $.getSimpleForecastForRegion(_favoriteRegionId);
+  // Reads the settings and the glance section. Shows the forecast for the
+  // location if useLocation is on, otherwise for the favorite region, and
+  // the app name if there is none, the user has no subscription, background
+  // fetching is off, or the forecast is too old.
+  private function load() as Void {
+    _forecast = null;
+    _regionNames = null;
 
-    if (data != null) {
-      _forecastData = data[0];
-      _dataAge = $.getStorageDataAge(data);
-      _displayRegionId = _favoriteRegionId;
-      _displayingLocationForecast = false;
-
-      if (self has :clearBufferedBitmap) {
-        clearBufferedBitmap();
+    var section = $.getEnableBackgroundFetching()
+      ? $.getGlanceSection()
+      : null;
+    if (section != null && section[$.GLANCE_HAS_SUBSCRIPTION] == true) {
+      $.deviceScreenWidth = section[$.GLANCE_SCREEN_WIDTH] as Lang.Number?;
+      _isLocationForecast = $.getUseLocation();
+      var data =
+        section[
+          _isLocationForecast
+            ? $.GLANCE_LOCATION_FORECAST
+            : $.GLANCE_REGION_FORECAST
+        ] as Lang.Array?;
+      if (
+        data != null &&
+        $.getStorageDataAge(data) <= $.TIME_TO_SHOW_LOADING
+      ) {
+        if (_isLocationForecast) {
+          var locationForecast = data[0] as LocationAvalancheForecast;
+          _regionId = locationForecast["regionId"];
+          _forecast = locationForecast["warnings"];
+        } else {
+          _regionId = section[$.GLANCE_FAVORITE_REGION_ID] as Lang.String?;
+          _forecast = data[0] as SimpleAvalancheForecast;
+        }
       }
     }
-  }
 
-  function loadLocationForecastDataForGlance() as Void {
-    var data = $.getSimpleForecastForLocation();
-
-    if (data != null) {
-      _forecastData = data[0];
-      _dataAge = $.getStorageDataAge(data);
-      _displayRegionId = (_forecastData as LocationAvalancheForecast)[
-        "regionId"
-      ];
-      _displayingLocationForecast = true;
-
-      if (self has :clearBufferedBitmap) {
-        clearBufferedBitmap();
-      }
+    if (_forecast != null && _regionId != null) {
+      _regionNames = $.getRegionNames(_regionId);
+      _appNameText = null;
+    } else {
+      _forecast = null;
+      _appNameText = $.getOrLoadResourceString("Skredvarsel", :AppName);
     }
   }
 }

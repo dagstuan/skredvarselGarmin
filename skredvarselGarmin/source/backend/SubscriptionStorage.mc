@@ -12,4 +12,5 @@ function getHasSubscription() as Boolean {
 (:background)
 function setHasSubscription(hasSubscription as Boolean) as Void {
   Storage.setValue("hasSubscription", hasSubscription);
+  $.writeGlanceSection();
 }

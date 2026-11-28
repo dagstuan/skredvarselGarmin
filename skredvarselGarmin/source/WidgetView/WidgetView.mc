@@ -46,11 +46,16 @@ public class WidgetView extends Ui.View {
     setForecastDataFromStorage();
     if (
       (_regionId != null || _useLocation) &&
-      (_forecastData == null || _dataAge > $.TIME_TO_CONSIDER_DATA_STALE)
+      $.shouldFetchForecast(
+        _useLocation
+          ? "location_simple_forecast"
+          : $.getSimpleForecastCacheKeyForRegion(_regionId),
+        _forecastData != null ? _dataAge : null
+      )
     ) {
       if ($.Debug) {
         $.log(
-          "Null or stale simple forecast for widget, try to reload in background"
+          "Simple forecast for widget not fetched since launch or stale. Reloading in background."
         );
       }
 

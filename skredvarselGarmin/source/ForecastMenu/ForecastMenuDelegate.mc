@@ -36,6 +36,9 @@ public class ForecastMenuDelegate extends Ui.Menu2InputDelegate {
           _loadingView = new LoadingView();
           Ui.pushView(_loadingView, new LoadingViewDelegate(), Ui.SLIDE_BLINK);
 
+          $.markFetchedSinceLaunch(
+            $.getDetailedWarningsCacheKeyForRegion(_regionId)
+          );
           $.loadDetailedWarningsForRegion(_regionId, method(:onReceive), true);
         } else {
           var warnings = data[0];
@@ -95,8 +98,7 @@ public class ForecastMenuDelegate extends Ui.Menu2InputDelegate {
     var view = new DetailedForecastView({
       :regionId => regionId,
       :index => startIndex,
-      :numWarnings => data.size(),
-      :warning => data[startIndex],
+      :warnings => data,
       :fetchedTime => fetchedTime,
     });
     var delegate = new DetailedForecastViewPageLoopDelegate({
