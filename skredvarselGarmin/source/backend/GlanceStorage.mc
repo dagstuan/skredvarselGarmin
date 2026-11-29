@@ -31,6 +31,9 @@ enum GlanceSection {
   GLANCE_REGION_FORECAST = 2,
   GLANCE_LOCATION_FORECAST = 3,
   GLANCE_SCREEN_WIDTH = 4,
+  // [lat, lon] the location forecast is for. Missing in sections written
+  // before it was added.
+  GLANCE_LOCATION_POSITION = 5,
 }
 
 (:glance)
@@ -49,6 +52,7 @@ function writeGlanceSection() as Void {
       : null,
     $.withEpochValidity($.getSimpleForecastForLocation()),
     System.getDeviceSettings().screenWidth,
+    Storage.getValue($.LOCATION_FORECAST_POSITION_KEY),
   ]);
 }
 
@@ -85,7 +89,7 @@ function withEpochValidity(stored as Array?) as Array? {
 // Whether a forecast stored under this key is shown in the glance.
 (:background)
 function isGlanceForecastKey(storageKey as String) as Boolean {
-  if (storageKey.equals("location_simple_forecast")) {
+  if (storageKey.equals($.LOCATION_SIMPLE_FORECAST_KEY)) {
     return true;
   }
 

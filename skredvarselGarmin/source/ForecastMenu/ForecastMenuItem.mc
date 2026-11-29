@@ -110,7 +110,7 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
 
   private function getStorageKey() as String {
     return _isLocationForecast
-      ? "location_simple_forecast"
+      ? $.LOCATION_SIMPLE_FORECAST_KEY
       : $.getSimpleForecastCacheKeyForRegion(_regionId);
   }
 

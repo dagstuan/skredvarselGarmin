@@ -5,6 +5,11 @@ using Toybox.Graphics as Gfx;
 using Toybox.Time;
 using Toybox.Timer;
 
+// Ids of the forecast list's "Oppdater varsler" and "Velg regioner" items,
+// see ForecastMenuDelegate.onSelect.
+const FORECAST_MENU_REFRESH_ID = "refresh";
+const FORECAST_MENU_EDIT_ID = "edit";
+
 public class ForecastMenu extends Ui.CustomMenu {
   private const _marginLeftRightPercent = 0.13;
   // After the list is shown, the items not drawn yet are prepared one per
@@ -97,10 +102,22 @@ public class ForecastMenu extends Ui.CustomMenu {
 
     _existingRegionIds = selectedRegionIds;
     startPreparing();
+    $.forecastMenu = self;
   }
 
   function onHide() {
     stopPreparing();
+    $.forecastMenu = null;
+  }
+
+  // Fetches the location forecast again, after a GPS fix showed the watch
+  // has moved.
+  public function refreshLocationForecast() as Void {
+    for (var i = 0; i < _items.size(); i++) {
+      if (_items[i].isLocationForecast()) {
+        _items[i].refresh();
+      }
+    }
   }
 
   // Called when an item is drawn. The first time at launch, the work held
@@ -201,7 +218,7 @@ public class ForecastMenu extends Ui.CustomMenu {
     if (hasForecasts) {
       addItem(
         new ForecastMenuTextItem(
-          "refresh",
+          FORECAST_MENU_REFRESH_ID,
           $.getOrLoadResourceString("Oppdater varsler", :Refresh),
           true
         )
@@ -209,7 +226,7 @@ public class ForecastMenu extends Ui.CustomMenu {
     }
     addItem(
       new ForecastMenuTextItem(
-        "edit",
+        FORECAST_MENU_EDIT_ID,
         $.getOrLoadResourceString("Velg regioner", :PickRegions),
         false
       )

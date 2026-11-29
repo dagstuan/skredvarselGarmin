@@ -11,30 +11,30 @@ function hasSelectedRegionLimitEnabled() as Boolean {
 
 (:background)
 function getSimpleForecastCacheKeyForRegion(regionId as String) {
-  return "simple_" + regionId;
+  return $.SIMPLE_FORECAST_KEY_PREFIX + regionId;
 }
 
 (:background)
 function getDetailedWarningsCacheKeyForRegion(regionId as String) {
-  return "detailed_" + regionId;
+  return $.DETAILED_FORECAST_KEY_PREFIX + regionId;
 }
 
 (:background,:noLimitedBackgroundMemory)
 function isDetailedWarningsCacheKey(storageKey as String) as Boolean {
-  return storageKey.find("detailed_") == 0;
+  return storageKey.find($.DETAILED_FORECAST_KEY_PREFIX) == 0;
 }
 
 (:background)
 function getSelectedRegionIds() as Array<String> {
   var valueFromStorage =
-    Storage.getValue("selectedRegionIds") as Array<String>?;
+    Storage.getValue($.SELECTED_REGION_IDS_KEY) as Array<String>?;
 
   return valueFromStorage != null ? valueFromStorage : new [0];
 }
 
 (:background)
 function setSelectedRegionIdsInStorage(regionIds as Array<String>) {
-  Storage.setValue("selectedRegionIds", regionIds);
+  Storage.setValue($.SELECTED_REGION_IDS_KEY, regionIds);
   $.writeGlanceSection();
 }
 
@@ -52,9 +52,9 @@ function getFavoriteRegionId() as String? {
 (:background)
 function resetStorageCacheIfRequired() {
   var STORAGE_VERSION = 5;
-  var storageVersion = Storage.getValue("storageVersion") as Number?;
+  var storageVersion = Storage.getValue($.STORAGE_VERSION_KEY) as Number?;
   var cachedForecastsLanguage =
-    Storage.getValue("cachedStorageLanguage") as Number?;
+    Storage.getValue($.CACHED_STORAGE_LANGUAGE_KEY) as Number?;
 
   var forecastLanguageSetting = $.getForecastLanguage();
 
@@ -95,8 +95,8 @@ function resetStorageCacheIfRequired() {
     }
     setSelectedRegionIdsInStorage(selectedRegionIds);
     $.setHasSubscription(hasSubscription);
-    Storage.setValue("storageVersion", STORAGE_VERSION);
-    Storage.setValue("cachedStorageLanguage", forecastLanguageSetting);
+    Storage.setValue($.STORAGE_VERSION_KEY, STORAGE_VERSION);
+    Storage.setValue($.CACHED_STORAGE_LANGUAGE_KEY, forecastLanguageSetting);
   }
 }
 

@@ -30,7 +30,12 @@ class DetailedForecastViewDelegate extends Ui.BehaviorDelegate {
 
     if (selectedRegionIds.size() > 1) {
       menu.addItem(
-        new MenuItem(setAsFavoriteMenuItemText, null, "setAsFavorite", {})
+        new MenuItem(
+          setAsFavoriteMenuItemText,
+          null,
+          $.DETAILED_FORECAST_MENU_SET_AS_FAVORITE_ID,
+          {}
+        )
       );
     }
 
@@ -38,7 +43,7 @@ class DetailedForecastViewDelegate extends Ui.BehaviorDelegate {
       new MenuItem(
         $.getOrLoadResourceString("Fjern", :Remove),
         null,
-        "remove",
+        $.DETAILED_FORECAST_MENU_REMOVE_ID,
         {}
       )
     );

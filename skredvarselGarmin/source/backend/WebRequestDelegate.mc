@@ -127,6 +127,12 @@ class WebRequestDelegate {
       Storage.deleteValue(_storageKey);
       var dataWithoutTexts = storeTexts(data);
       Storage.setValue(_storageKey, [dataWithoutTexts, Time.now().value()]);
+      if (_storageKey.equals($.LOCATION_SIMPLE_FORECAST_KEY)) {
+        Storage.setValue(
+          $.LOCATION_FORECAST_POSITION_KEY,
+          Storage.getValue($.LOCATION_REQUEST_POSITION_KEY)
+        );
+      }
       if ($.isGlanceForecastKey(_storageKey)) {
         $.writeGlanceSection();
       }
