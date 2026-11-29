@@ -31,7 +31,10 @@ module AvalancheUi {
 
     private var _emergencyWarningIcon as Ui.BitmapResource?;
     private var _emergencyWarningText as AvalancheUi.ScrollingText?;
-    private var _mainText as AvalancheUi.ScrollingText?;
+    // A TextSection without a title, for the wrap cache and tiles: as one
+    // tall bitmap like ScrollingText, the main text took 60-110 ms to build
+    // on a fenix 8, before every slide to another day.
+    private var _mainText as AvalancheUi.TextSection?;
 
     public function initialize(settings as MainTextSettings) {
       var dc = settings[:dc];
@@ -53,7 +56,6 @@ module AvalancheUi {
       }
 
       if (_mainText != null) {
-        _mainText.reset();
         _mainText.onShow();
       }
     }
@@ -134,13 +136,12 @@ module AvalancheUi {
         containerHeight -= _emergencyWarningHeight + _paddingTopBottom;
       }
 
-      _mainText = new ScrollingText({
+      _mainText = new TextSection({
         :dc => dc,
-        :text => _text,
-        :containerWidth => _width,
-        :containerHeight => containerHeight,
-        :font => Gfx.FONT_SYSTEM_XTINY,
-        :scrollDirection => SCROLL_DIRECTION_VERTICAL,
+        :title => null,
+        :parts => [{ :text => _text }],
+        :width => _width,
+        :height => containerHeight,
       });
     }
 

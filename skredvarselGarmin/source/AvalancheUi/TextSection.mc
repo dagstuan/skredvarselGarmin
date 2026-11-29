@@ -3,18 +3,14 @@ import Toybox.Lang;
 using Toybox.Graphics as Gfx;
 using Toybox.Math;
 
-// The last few texts wrapped by getWrappedLines, so going back to a day, or
-// to the day after (whose mountain weather page also shows this day's), doesn't
-// wrap them again: wrapping a long text took up to 250 ms on a fenix 8.
-(:noLimitedBackgroundMemory)
-const WRAPPED_TEXT_CACHE_SIZE = 6;
-(:noLimitedBackgroundMemory)
+// The last few texts wrapped by getWrappedLines, so pages built again (after
+// a refresh, or going back to a day) don't wrap them again: wrapping a long
+// text took up to 250 ms on a fenix 8.
+const WRAPPED_TEXT_CACHE_SIZE = 8;
 var wrappedTextCache as Dictionary<String, Array<String> > = {};
-(:noLimitedBackgroundMemory)
 var wrappedTextCacheKeys as Array<String> = [];
 
 // text wrapped to width in font, as lines.
-(:noLimitedBackgroundMemory)
 function getWrappedLines(
   text as String,
   font as Gfx.FontType,
@@ -38,7 +34,6 @@ function getWrappedLines(
   return lines;
 }
 
-(:noLimitedBackgroundMemory)
 function splitLines(text as String) as Array<String> {
   var lines = [] as Array<String>;
   var rest = text;
@@ -53,12 +48,17 @@ function splitLines(text as String) as Array<String> {
 }
 
 module AvalancheUi {
-  // [header, text]
-  typedef TextSectionPart as [String, String];
+  typedef TextSectionPart as {
+    // Joined with the title, e.g. "i dag" in "Fjellvær, i dag".
+    :header as String?,
+    :text as String,
+  };
 
   typedef TextSectionSettings as {
     :dc as Gfx.Dc,
-    :title as String,
+    // Shown above each part, joined with its header. Null for text without
+    // headers, like the main text.
+    :title as String?,
     :parts as Array<TextSectionPart>,
     :width as Numeric,
     :height as Numeric,
@@ -66,7 +66,7 @@ module AvalancheUi {
 
   // Auto scrolling parts, each with a header and a text. The title is joined
   // with each header ("Fjellvær, i dag") to save space, and scrolls with the
-  // text.
+  // text. Also used without a title for the main text (see MainText).
   //
   // Drawing the whole text every frame made dragging lag, but one buffered
   // bitmap for a long text, like ScrollingText uses, would be too large. So
@@ -74,8 +74,7 @@ module AvalancheUi {
   // only the tiles around what's visible are kept. Watches without a
   // separate graphics memory pool, or where a tile can't be created, draw
   // the text directly.
-  (:noLimitedBackgroundMemory)
-  class TextSection {
+    class TextSection {
     private const TICKS_AT_START_END = 20;
     private const SCROLL_SPEED = 2;
     // Auto scroll pause after the text is dragged on touch screens.
@@ -87,10 +86,11 @@ module AvalancheUi {
     private var _titleFont = Gfx.FONT_XTINY;
     private var _textFont = Gfx.FONT_SYSTEM_XTINY;
 
-    // [header, the text's lines, header height, text height]. The text is
-    // kept as lines, so drawing a tile or the visible part draws only the
-    // lines in it: drawing the whole text into each tile took up to 80 ms.
-    private var _parts as Array<[String, Array<String>, Number, Number]> = [];
+    // [header or null, the text's lines, header height, text height]. The
+    // text is kept as lines, so drawing a tile or the visible part draws only
+    // the lines in it: drawing the whole text into each tile took up to
+    // 80 ms.
+    private var _parts as Array<[String?, Array<String>, Number, Number]> = [];
 
     private var _titleLineHeight as Numeric;
     private var _textLineHeight as Number;
@@ -121,17 +121,22 @@ module AvalancheUi {
       _textLineHeight = Gfx.getFontHeight(_textFont);
       _partGap = _titleLineHeight * 0.5;
 
+      var title = settings[:title];
       var parts = settings[:parts];
       for (var i = 0; i < parts.size(); i++) {
-        var header = settings[:title] + ", " + parts[i][0].toLower();
-        var headerHeight = _titleLineHeight;
-        if (dc.getTextWidthInPixels(header, _titleFont) > _width) {
-          // Too long for one line on narrow screens.
-          header = settings[:title] + "\n" + parts[i][0];
-          headerHeight = _titleLineHeight * 2;
+        var partHeader = parts[i][:header];
+        var header = title != null ? title : partHeader;
+        var headerHeight = header != null ? _titleLineHeight : 0;
+        if (title != null && partHeader != null) {
+          header = title + ", " + partHeader.toLower();
+          if (dc.getTextWidthInPixels(header, _titleFont) > _width) {
+            // Too long for one line on narrow screens.
+            header = title + "\n" + partHeader;
+            headerHeight = _titleLineHeight * 2;
+          }
         }
 
-        var lines = $.getWrappedLines(parts[i][1], _textFont, _width);
+        var lines = $.getWrappedLines(parts[i][:text], _textFont, _width);
         var textHeight = lines.size() * _textLineHeight;
         _parts.add([header, lines, headerHeight, textHeight]);
 
@@ -318,14 +323,16 @@ module AvalancheUi {
 
         // Skip parts scrolled outside the content area.
         if (partY1 > y0 && partY0 < y1) {
-          dc.setColor(Gfx.COLOR_LT_GRAY, Gfx.COLOR_TRANSPARENT);
-          dc.drawText(
-            centerX,
-            partY0,
-            _titleFont,
-            part[0],
-            Gfx.TEXT_JUSTIFY_CENTER
-          );
+          if (part[0] != null) {
+            dc.setColor(Gfx.COLOR_LT_GRAY, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(
+              centerX,
+              partY0,
+              _titleFont,
+              part[0],
+              Gfx.TEXT_JUSTIFY_CENTER
+            );
+          }
 
           // Only the lines between y0 and y1.
           var lines = part[1];

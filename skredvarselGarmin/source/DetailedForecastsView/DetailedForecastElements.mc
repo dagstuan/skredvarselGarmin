@@ -42,10 +42,12 @@ function getSnowpackHistoryParts(
     return [];
   }
   return [
-    [
-      $.getHumanReadableDateText($.parseDate(warning["published"])),
-      texts[0] as String,
-    ],
+    {
+      :header => $.getHumanReadableDateText(
+        $.parseDate(warning["published"])
+      ),
+      :text => texts[0] as String,
+    },
   ];
 }
 
@@ -67,12 +69,12 @@ function getMountainWeatherParts(
   for (var i = 0; i < days.size(); i++) {
     var dayTexts = days[i][1] as [String?, String?]?;
     if (dayTexts != null && $.hasText(dayTexts[1])) {
-      parts.add([
-        $.getHumanReadableDateText(
+      parts.add({
+        :header => $.getHumanReadableDateText(
           $.getDisplayDateForWarning(warnings[days[i][0] as Number])
         ),
-        dayTexts[1] as String,
-      ]);
+        :text => dayTexts[1] as String,
+      });
     }
   }
   return parts;
