@@ -3,14 +3,26 @@ import Toybox.Lang;
 using Toybox.WatchUi as Ui;
 using Toybox.Graphics as Gfx;
 using Toybox.Time;
+using Toybox.Timer;
 
 public class ForecastMenu extends Ui.CustomMenu {
   private const _marginLeftRightPercent = 0.13;
+  // After the list is shown, the items not drawn yet are prepared one per
+  // tick (see ForecastMenuItem.prepare), so scrolling to them only copies
+  // their bitmaps.
+  private const PREPARE_TICK_MS = 100;
 
   private var _existingRegionIds as Array<String> = new [0];
+  private var _items as Array<ForecastMenuItem> = [];
 
   private var _titleBitmap as Gfx.BufferedBitmap?;
+  // The danger level icon in the title, from the favorite region's forecast.
+  private var _titleIcon as ResourceId?;
   private var _footerTextBitmap as Gfx.BufferedBitmap?;
+  // The time in the footer: when the forecast updated longest ago was stored.
+  private var _footerTime as Number?;
+
+  private var _prepareTimer as Timer.Timer?;
 
   private var _font = Gfx.FONT_XTINY;
   private var _fontHeight = Gfx.getFontHeight(_font);
@@ -36,7 +48,7 @@ public class ForecastMenu extends Ui.CustomMenu {
 
       var useLocation = $.getUseLocation();
       if (useLocation) {
-        addItem(
+        addForecastItem(
           new ForecastMenuItem({ :menu => self, :isLocationForecast => true })
         );
       }
@@ -63,13 +75,13 @@ public class ForecastMenu extends Ui.CustomMenu {
 
       var useLocation = $.getUseLocation();
       if (useLocation) {
-        addItem(
+        addForecastItem(
           new ForecastMenuItem({ :menu => self, :isLocationForecast => true })
         );
       }
 
       for (var i = 0; i < selectedRegionIds.size(); i++) {
-        addItem(
+        addForecastItem(
           new ForecastMenuItem({
             :menu => self,
             :regionId => selectedRegionIds[i],
@@ -83,6 +95,84 @@ public class ForecastMenu extends Ui.CustomMenu {
     }
 
     _existingRegionIds = selectedRegionIds;
+    startPreparing();
+  }
+
+  function onHide() {
+    stopPreparing();
+  }
+
+  private function addForecastItem(item as ForecastMenuItem) as Void {
+    addItem(item);
+    _items.add(item);
+  }
+
+  private function startPreparing() as Void {
+    if (_prepareTimer == null) {
+      _prepareTimer = new Timer.Timer();
+      _prepareTimer.start(method(:onPrepareTick), PREPARE_TICK_MS, true);
+    }
+  }
+
+  private function stopPreparing() as Void {
+    if (_prepareTimer != null) {
+      _prepareTimer.stop();
+      _prepareTimer = null;
+    }
+  }
+
+  // Prepares the next item that isn't, and stops when all are. Waits for the
+  // first item to be drawn, which gives the size to draw them in.
+  public function onPrepareTick() as Void {
+    if ($.forecastMenuItemSize == null) {
+      return;
+    }
+    for (var i = 0; i < _items.size(); i++) {
+      if (_items[i].prepare()) {
+        updateFooterTime();
+        return;
+      }
+    }
+    stopPreparing();
+    updateFooterTime();
+  }
+
+  private function updateFooterTime() as Void {
+    if (getLastUpdatedTime() != _footerTime) {
+      _footerTextBitmap = null;
+      Ui.requestUpdate();
+    }
+  }
+
+  // An item got its fetched forecast. Redraws the title and footer only if
+  // what they show changed.
+  public function onItemUpdated(
+    item as ForecastMenuItem,
+    changed as Boolean
+  ) as Void {
+    if (changed && getTitleIcon() != _titleIcon) {
+      _titleBitmap = null;
+    }
+    updateFooterTime();
+    Ui.requestUpdate();
+  }
+
+  // The danger level icon for today in the favorite region, from its item.
+  private function getTitleIcon() as ResourceId {
+    var favoriteRegionId =
+      _existingRegionIds.size() > 0 ? _existingRegionIds[0] : null;
+    var forecast = null;
+    for (var i = 0; favoriteRegionId != null && i < _items.size(); i++) {
+      var item = _items[i];
+      if (
+        !item.isLocationForecast() &&
+        favoriteRegionId.equals(item.getRegionId())
+      ) {
+        forecast = item.getForecast() as SimpleAvalancheForecast?;
+        break;
+      }
+    }
+    return $.getIconResourceForForecast(forecast);
   }
 
   // "Oppdater varsler" when there are forecasts to refresh, and "Velg
@@ -142,7 +232,8 @@ public class ForecastMenu extends Ui.CustomMenu {
       bufferedDc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
       bufferedDc.clear();
 
-      var icon = Ui.loadResource($.getIconResourceForForecastMenu());
+      _titleIcon = getTitleIcon();
+      var icon = Ui.loadResource(_titleIcon);
       var text = $.getOrLoadResourceString("Skredvarsel", :AppName);
 
       if (self has :drawTitleIconInline) {
@@ -199,6 +290,7 @@ public class ForecastMenu extends Ui.CustomMenu {
     var width = dc.getWidth();
     if (_footerTextBitmap == null && _existingRegionIds.size() > 0) {
       var lastUpdatedTime = getLastUpdatedTime();
+      _footerTime = lastUpdatedTime;
 
       if (lastUpdatedTime != null) {
         _footerTextBitmap = $.newBufferedBitmap({
@@ -252,19 +344,22 @@ public class ForecastMenu extends Ui.CustomMenu {
     }
   }
 
+  // When the forecast updated longest ago was stored, of the regions (not the
+  // location), from the items read so far.
   private function getLastUpdatedTime() as Number? {
-    var updatedTimes = new [0];
-    for (var i = 0; i < _existingRegionIds.size(); i++) {
-      var data = $.getSimpleForecastForRegion(_existingRegionIds[i]);
-      if (data != null) {
-        updatedTimes.add(data[1]);
+    var oldest = null;
+    for (var i = 0; i < _items.size(); i++) {
+      var item = _items[i];
+      var time = item.isLocationForecast() ? null : item.getStoredTime();
+      if (time != null && (oldest == null || time < oldest)) {
+        oldest = time;
       }
     }
-
-    return updatedTimes.size() > 0 ? $.minValue(updatedTimes) : null;
+    return oldest;
   }
 
   function deleteAllItems() {
+    _items = [];
     var deleteResult = deleteItem(0);
     while (deleteResult != null) {
       deleteResult = deleteItem(0);
@@ -279,18 +374,23 @@ public class ForecastMenu extends Ui.CustomMenu {
   }
 }
 
+// The danger level icon for today in the favorite region, read from Storage.
 function getIconResourceForForecastMenu() as ResourceId {
   var favoriteRegionId = $.getFavoriteRegionId();
+  var data =
+    favoriteRegionId != null
+      ? $.getSimpleForecastForRegion(favoriteRegionId)
+      : null;
+  return $.getIconResourceForForecast(
+    data != null ? data[0] as SimpleAvalancheForecast : null
+  );
+}
 
-  if (favoriteRegionId != null) {
-    var forecast = $.getSimpleForecastForRegion(favoriteRegionId);
-
-    if (forecast != null) {
-      var dangerLevelToday = $.getDangerLevelToday(forecast[0]);
-
-      return $.getIconResourceForDangerLevel(dangerLevelToday);
-    }
-  }
-
-  return $.Rez.Drawables.Level2;
+// The danger level icon for today in forecast, or level 2 without one.
+function getIconResourceForForecast(
+  forecast as SimpleAvalancheForecast?
+) as ResourceId {
+  return forecast != null
+    ? $.getIconResourceForDangerLevel($.getDangerLevelToday(forecast))
+    : $.Rez.Drawables.Level2;
 }

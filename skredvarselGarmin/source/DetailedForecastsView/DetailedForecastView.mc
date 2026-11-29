@@ -12,18 +12,6 @@ using AvalancheUi;
 // ignored, since DetailedForecastView.onDrag moves the pages.
 var isLatestTouchDragged as Boolean = false;
 
-// [region id, name] of the region last shown, so changing day doesn't load
-// the region names resource again.
-var detailedForecastRegionName as [String, String]?;
-
-function getDetailedForecastRegionName(regionId as String) as String {
-  var cached = $.detailedForecastRegionName;
-  if (cached == null || !cached[0].equals(regionId)) {
-    cached = [regionId, $.getRegionName(regionId)];
-    $.detailedForecastRegionName = cached;
-  }
-  return cached[1];
-}
 
 typedef DetailedForecastViewSettings as {
   :regionId as String,
@@ -229,7 +217,7 @@ class DetailedForecastView extends Ui.View {
 
     _header = new DetailedForecastHeader({
       :dc => dc,
-      :regionName => $.getDetailedForecastRegionName(_regionId),
+      :regionName => $.getCachedRegionNames(_regionId)[0],
       :validityDate => $.getHumanReadableDateText(validityDate),
       :locY => 0,
       :locX => 0,

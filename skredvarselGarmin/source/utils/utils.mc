@@ -68,6 +68,65 @@ const TIME_TO_SHOW_LOADING = Gregorian.SECONDS_PER_DAY;
 
 const TIME_TO_CONSIDER_DATA_STALE = Gregorian.SECONDS_PER_HOUR / 2;
 
+// Region id -> [name, short name], so the forecast list and the detailed
+// forecast don't load the region names resource for every region drawn.
+var regionNamesCache as Dictionary<String, [String, String]> = {};
+
+function getCachedRegionNames(regionId as String) as [String, String] {
+  var names = $.regionNamesCache[regionId];
+  if (names == null) {
+    names = $.getRegionNames(regionId);
+    $.regionNamesCache[regionId] = names;
+  }
+  return names;
+}
+
+// Whether two simple forecasts (or location forecasts) show the same: the
+// same region, and the same days with the same danger levels and
+// emergencies. False if a is null.
+function isSameSimpleForecast(
+  a as SimpleForecastData?,
+  b as SimpleForecastData
+) as Boolean {
+  if (a == null) {
+    return false;
+  }
+
+  var warningsA = a;
+  var warningsB = b;
+  if (a instanceof Dictionary) {
+    if (
+      !(b instanceof Dictionary) ||
+      !$.equalsNullable(a["regionId"], (b as Dictionary)["regionId"])
+    ) {
+      return false;
+    }
+    warningsA = a["warnings"];
+    warningsB = (b as Dictionary)["warnings"];
+  }
+
+  var arrayA = warningsA as Array;
+  var arrayB = warningsB as Array;
+  if (arrayA.size() != arrayB.size()) {
+    return false;
+  }
+  for (var i = 0; i < arrayA.size(); i++) {
+    var warningA = arrayA[i] as SimpleAvalancheWarning;
+    var warningB = arrayB[i] as SimpleAvalancheWarning;
+    var validityA = warningA["validity"] as Array;
+    var validityB = warningB["validity"] as Array;
+    if (
+      warningA["dangerLevel"] != warningB["dangerLevel"] ||
+      warningA["hasEmergency"] != warningB["hasEmergency"] ||
+      !$.equalsNullable(validityA[0], validityB[0]) ||
+      !$.equalsNullable(validityA[1], validityB[1])
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // Whether a and b are equal, also when either is null.
 function equalsNullable(a as Object?, b as Object?) as Boolean {
   return a == null ? b == null : a.equals(b);
