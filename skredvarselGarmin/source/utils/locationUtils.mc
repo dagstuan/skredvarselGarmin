@@ -5,6 +5,7 @@ using Toybox.Lang;
 using Toybox.Application.Storage;
 using Toybox.Application.Properties;
 using Toybox.Time;
+using Toybox.System;
 
 (:background)
 var useLocation as Lang.Boolean?;
@@ -18,8 +19,27 @@ function getUseLocation() as Lang.Boolean {
   return $.useLocation;
 }
 
+// The last position from the watch's weather, and when (System.getTimer), so
+// getLocation doesn't ask the watch and write Storage again within a minute:
+// at app start it's needed twice, and took about 40 ms each time on a
+// fenix 8.
+(:background)
+var weatherLocation as [ Lang.Double, Lang.Double ]?;
+(:background)
+var weatherLocationTimer as Lang.Number = 0;
+(:background)
+const WEATHER_LOCATION_REUSE_MS = 60000;
+
 (:background)
 function getLocation() as [ Lang.Double, Lang.Double ]? {
+  var cached = $.weatherLocation;
+  if (
+    cached != null &&
+    System.getTimer() - $.weatherLocationTimer < WEATHER_LOCATION_REUSE_MS
+  ) {
+    return cached;
+  }
+
   // Get Location from Garmin Weather
   if (Toybox has :Weather) {
     try {
@@ -34,6 +54,8 @@ function getLocation() as [ Lang.Double, Lang.Double ]? {
           $.log(Lang.format("Observed location: $1$, $2$", [loc[0], loc[1]]));
         }
         saveLocation(loc);
+        $.weatherLocation = loc;
+        $.weatherLocationTimer = System.getTimer();
         return loc;
       }
     } catch (ex) {
