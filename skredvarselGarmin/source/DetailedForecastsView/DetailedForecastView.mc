@@ -268,7 +268,6 @@ class DetailedForecastView extends Ui.View {
   private function setupMainContent(dc as Gfx.Dc) {
     _mainContent = new DetailedForecastElements({
       :dc => dc,
-      :regionId => _regionId,
       :warnings => _warnings,
       :index => _index,
       :snowpackParts => _snowpackParts,
