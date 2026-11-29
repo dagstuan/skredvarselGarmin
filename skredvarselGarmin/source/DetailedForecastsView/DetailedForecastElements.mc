@@ -101,9 +101,10 @@ public class DetailedForecastElements {
   // unless it is flicked.
   private const DRAG_THRESHOLD = 0.25;
   // Only the visible page is built when the view is shown, so changing day
-  // is quick. The pages next to it are built one per frame from this many
-  // ticks later, after the slide to the new day, ready for paging.
-  private const TICKS_BEFORE_BUILDING_NEIGHBOURS = 4;
+  // is quick. The other pages are built one per frame, nearest first, once
+  // nothing has moved for this many ticks: building one can take longer
+  // than a frame, which would show as jank in a drag or page animation.
+  private const IDLE_TICKS_BEFORE_BUILDING = 4;
 
   private var _regionId as String;
   private var _warning as DetailedAvalancheWarning;
@@ -133,7 +134,8 @@ public class DetailedForecastElements {
   private var _elements as Array<AvalancheForecastElement?>;
   private var _snowpackParts as Array<AvalancheUi.TextSectionPart>;
   private var _weatherParts as Array<AvalancheUi.TextSectionPart>;
-  private var _ticks as Number = 0;
+  // Ticks since the pages or the text last moved.
+  private var _idleTicks as Number = 0;
 
   private var _seeFullForecastText as String =
     $.getForecastLanguage() == 1
@@ -172,7 +174,7 @@ public class DetailedForecastElements {
   }
 
   public function onTick() {
-    _ticks += 1;
+    _idleTicks = _isAnimating || isMoving() ? 0 : _idleTicks + 1;
     for (var i = 0; i < _elements.size(); i++) {
       if (_elements[i] != null) {
         _elements[i].onTick();
@@ -198,6 +200,7 @@ public class DetailedForecastElements {
 
   // Moves the pages by dx with the finger, at most one page either way.
   public function dragSidewaysBy(dx as Numeric) as Void {
+    _idleTicks = 0;
     position = $.clamp(
       position - dx.toFloat() / _fullWidth,
       _target - 1,
@@ -222,6 +225,7 @@ public class DetailedForecastElements {
   // Finishes a running page animation at once, so a drag can start from a
   // page at rest.
   public function finishAnimation() as Void {
+    _idleTicks = 0;
     if (_isAnimating && Ui has :cancelAllAnimations) {
       Ui.cancelAllAnimations();
     }
@@ -246,6 +250,7 @@ public class DetailedForecastElements {
   // Moves the visible element's text by dy, and pauses its auto scroll for a
   // while.
   public function dragBy(dy as Numeric) as Void {
+    _idleTicks = 0;
     var element = _elements[_currentPage];
     if (element != null && element has :dragBy) {
       element.dragBy(dy);
@@ -367,14 +372,21 @@ public class DetailedForecastElements {
     throw new SkredvarselGarminException("No text pages on this watch.");
   }
 
-  // Builds one of the pages next to the current one, if one isn't built yet.
-  private function buildNeighbour(dc as Gfx.Dc) as Void {
-    var next = (_currentPage + 1) % _numElements;
-    var previous = (_currentPage - 1 + _numElements) % _numElements;
-    if (_elements[next] == null) {
-      getElement(dc, next);
-    } else if (_elements[previous] == null) {
-      getElement(dc, previous);
+  // Builds the page nearest the current one that isn't built yet, the next
+  // before the previous.
+  private function buildNearestPage(dc as Gfx.Dc) as Void {
+    for (var distance = 1; distance <= _numElements / 2; distance++) {
+      var next = (_currentPage + distance) % _numElements;
+      if (_elements[next] == null) {
+        getElement(dc, next);
+        return;
+      }
+      var previous =
+        (_currentPage - distance + _numElements * distance) % _numElements;
+      if (_elements[previous] == null) {
+        getElement(dc, previous);
+        return;
+      }
     }
   }
 
@@ -399,8 +411,8 @@ public class DetailedForecastElements {
       }
     }
 
-    if (_ticks >= TICKS_BEFORE_BUILDING_NEIGHBOURS && _numElements > 1) {
-      buildNeighbour(dc);
+    if (_idleTicks >= IDLE_TICKS_BEFORE_BUILDING && _numElements > 1) {
+      buildNearestPage(dc);
     }
   }
 
