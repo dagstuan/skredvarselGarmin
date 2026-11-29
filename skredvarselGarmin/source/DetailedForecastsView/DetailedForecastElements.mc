@@ -17,6 +17,9 @@ typedef DetailedForecastElementsSettings as {
   :regionId as String,
   :warnings as Array<DetailedAvalancheWarning>,
   :index as Number,
+  // Read once by DetailedForecastView. Empty if there are no texts.
+  :snowpackParts as Array<AvalancheUi.TextSectionPart>,
+  :weatherParts as Array<AvalancheUi.TextSectionPart>,
   :locY as Numeric,
   :height as Numeric,
   :fullWidth as Numeric,
@@ -27,68 +30,71 @@ function hasText(text as String?) as Boolean {
   return text != null && text.length() > 0;
 }
 
-// [snowpack history parts, mountain weather parts] for the warning at index.
-// Mountain weather is shown for the day and the day before it, newest first.
+// The snowpack history page's parts for a warning, from its texts (see
+// getDetailedWarningTexts): one part, dated when the forecast was published,
+// like on varsom.no. Empty if there is no snowpack history.
 (:noLimitedBackgroundMemory)
-function getTextSectionParts(
-  regionId as String,
+function getSnowpackHistoryParts(
+  warning as DetailedAvalancheWarning,
+  texts as [String?, String?]?
+) as Array<AvalancheUi.TextSectionPart> {
+  if (texts == null || !$.hasText(texts[0])) {
+    return [];
+  }
+  return [
+    {
+      :header => $.getHumanReadableDateText(
+        $.parseDate(warning["published"])
+      ),
+      :text => texts[0] as String,
+    },
+  ];
+}
+
+// The mountain weather page's parts for the warning at index: that day's and
+// the day before's, newest first, from their texts (see
+// getDetailedWarningTexts). Empty if neither has mountain weather.
+(:noLimitedBackgroundMemory)
+function getMountainWeatherParts(
   warnings as Array<DetailedAvalancheWarning>,
-  index as Number
-) as [Array<AvalancheUi.TextSectionPart>, Array<AvalancheUi.TextSectionPart>] {
-  var snowpackParts = [] as Array<AvalancheUi.TextSectionPart>;
-  var weatherParts = [] as Array<AvalancheUi.TextSectionPart>;
-
-  for (var i = index; i >= 0 && i >= index - 1; i--) {
-    var texts = $.getDetailedWarningTexts(regionId, warnings, i);
-    if (texts == null) {
-      continue;
-    }
-
-    if (i == index && $.hasText(texts[0])) {
-      snowpackParts.add([
-        // Written when the forecast was published, like on varsom.no.
-        $.getHumanReadableDateText($.parseDate(warnings[i]["published"])),
-        texts[0],
-      ]);
-    }
-
-    if ($.hasText(texts[1])) {
-      weatherParts.add([
-        $.getHumanReadableDateText($.getDisplayDateForWarning(warnings[i])),
-        texts[1],
-      ]);
+  index as Number,
+  texts as [String?, String?]?,
+  previousDayTexts as [String?, String?]?
+) as Array<AvalancheUi.TextSectionPart> {
+  var parts = [] as Array<AvalancheUi.TextSectionPart>;
+  var days = [
+    [index, texts],
+    [index - 1, previousDayTexts],
+  ];
+  for (var i = 0; i < days.size(); i++) {
+    var dayTexts = days[i][1] as [String?, String?]?;
+    if (dayTexts != null && $.hasText(dayTexts[1])) {
+      parts.add({
+        :header => $.getHumanReadableDateText(
+          $.getDisplayDateForWarning(warnings[days[i][0] as Number])
+        ),
+        :text => dayTexts[1] as String,
+      });
     }
   }
-
-  return [snowpackParts, weatherParts];
+  return parts;
 }
 
 // Main text, one page per avalanche problem, then snowpack history and
 // mountain weather when present.
-(:noLimitedBackgroundMemory)
 function getNumDetailedForecastElements(
-  regionId as String,
-  warnings as Array<DetailedAvalancheWarning>,
-  index as Number
+  warning as DetailedAvalancheWarning,
+  snowpackParts as Array<AvalancheUi.TextSectionPart>,
+  weatherParts as Array<AvalancheUi.TextSectionPart>
 ) as Number {
-  var numElements =
-    (warnings[index]["avalancheProblems"] as Array).size() + 1;
-  var parts = $.getTextSectionParts(regionId, warnings, index);
-  for (var i = 0; i < parts.size(); i++) {
-    if (parts[i].size() > 0) {
-      numElements += 1;
-    }
+  var numElements = (warning["avalancheProblems"] as Array).size() + 1;
+  if (snowpackParts.size() > 0) {
+    numElements += 1;
+  }
+  if (weatherParts.size() > 0) {
+    numElements += 1;
   }
   return numElements;
-}
-
-(:limitedBackgroundMemory)
-function getNumDetailedForecastElements(
-  regionId as String,
-  warnings as Array<DetailedAvalancheWarning>,
-  index as Number
-) as Number {
-  return (warnings[index]["avalancheProblems"] as Array).size() + 1;
 }
 
 public class DetailedForecastElements {
@@ -96,6 +102,11 @@ public class DetailedForecastElements {
   // How far, in pages, a page must be dragged sideways to change page,
   // unless it is flicked.
   private const DRAG_THRESHOLD = 0.25;
+  // Only the visible page is built when the view is shown, so changing day
+  // is quick. The other pages are built one per frame, nearest first, once
+  // nothing has moved for this many ticks: building one can take longer
+  // than a frame, which would show as jank in a drag or page animation.
+  private const IDLE_TICKS_BEFORE_BUILDING = 4;
 
   private var _regionId as String;
   private var _warning as DetailedAvalancheWarning;
@@ -121,7 +132,12 @@ public class DetailedForecastElements {
   private var _currentPage = 0;
   private var _numElements as Number;
 
+  // Built when first needed, see getElement.
   private var _elements as Array<AvalancheForecastElement?>;
+  private var _snowpackParts as Array<AvalancheUi.TextSectionPart>;
+  private var _weatherParts as Array<AvalancheUi.TextSectionPart>;
+  // Ticks since the pages or the text last moved.
+  private var _idleTicks as Number = 0;
 
   private var _seeFullForecastText as String =
     $.getForecastLanguage() == 1
@@ -139,18 +155,15 @@ public class DetailedForecastElements {
     _areaHeight = settings[:height];
     _x0 = _fullWidth / 2 - _areaWidth / 2;
 
+    _snowpackParts = settings[:snowpackParts];
+    _weatherParts = settings[:weatherParts];
     _numElements = $.getNumDetailedForecastElements(
-      _regionId,
-      _warnings,
-      _index
+      _warning,
+      _snowpackParts,
+      _weatherParts
     );
     _elements = new [_numElements];
-    setupElements(settings[:dc]);
-
-    var currentElement = _elements[_currentPage];
-    if (currentElement != null) {
-      currentElement.onShow();
-    }
+    getElement(settings[:dc], _currentPage);
   }
 
   public function onHide() {
@@ -163,6 +176,7 @@ public class DetailedForecastElements {
   }
 
   public function onTick() {
+    _idleTicks = _isAnimating || isMoving() ? 0 : _idleTicks + 1;
     for (var i = 0; i < _elements.size(); i++) {
       if (_elements[i] != null) {
         _elements[i].onTick();
@@ -188,6 +202,7 @@ public class DetailedForecastElements {
 
   // Moves the pages by dx with the finger, at most one page either way.
   public function dragSidewaysBy(dx as Numeric) as Void {
+    _idleTicks = 0;
     position = $.clamp(
       position - dx.toFloat() / _fullWidth,
       _target - 1,
@@ -212,6 +227,7 @@ public class DetailedForecastElements {
   // Finishes a running page animation at once, so a drag can start from a
   // page at rest.
   public function finishAnimation() as Void {
+    _idleTicks = 0;
     if (_isAnimating && Ui has :cancelAllAnimations) {
       Ui.cancelAllAnimations();
     }
@@ -236,6 +252,7 @@ public class DetailedForecastElements {
   // Moves the visible element's text by dy, and pauses its auto scroll for a
   // while.
   public function dragBy(dy as Numeric) as Void {
+    _idleTicks = 0;
     var element = _elements[_currentPage];
     if (element != null && element has :dragBy) {
       element.dragBy(dy);
@@ -288,55 +305,92 @@ public class DetailedForecastElements {
     Ui.requestUpdate();
   }
 
-  private function setupElements(dc as Gfx.Dc) {
+  // The page at index, built if it isn't yet. The current page is shown
+  // when built.
+  private function getElement(
+    dc as Gfx.Dc,
+    index as Number
+  ) as AvalancheForecastElement {
+    var element = _elements[index];
+    if (element != null) {
+      return element;
+    }
+
     var avalancheProblems = _warning["avalancheProblems"] as Array;
     var numProblems = avalancheProblems.size();
-
-    _elements[0] = new AvalancheUi.MainText({
-      :dc => dc,
-      :text => getMainText(),
-      :emergencyWarning => _warning["emergencyWarning"],
-      :width => _areaWidth,
-      :height => _areaHeight,
-    });
-
-    for (var i = 0; i < numProblems; i++) {
-      _elements[i + 1] = new AvalancheUi.AvalancheProblemUi({
+    if (index == 0) {
+      element = new AvalancheUi.MainText({
         :dc => dc,
-        :problem => avalancheProblems[i],
+        :text => getMainText(),
+        :emergencyWarning => _warning["emergencyWarning"],
         :width => _areaWidth,
         :height => _areaHeight,
       });
+    } else if (index <= numProblems) {
+      element = new AvalancheUi.AvalancheProblemUi({
+        :dc => dc,
+        :problem => avalancheProblems[index - 1],
+        :width => _areaWidth,
+        :height => _areaHeight,
+      });
+    } else {
+      // Snowpack history comes before mountain weather, when there is any.
+      element = createTextElement(
+        dc,
+        index == numProblems + 1 && _snowpackParts.size() > 0
+      );
     }
 
-    setupTextElements(dc, numProblems + 1);
+    _elements[index] = element;
+    if (index == _currentPage) {
+      element.onShow();
+    }
+    return element;
   }
 
-  // Snowpack history and mountain weather pages, starting at nextIndex.
+  // The snowpack history page, or the mountain weather page.
   (:noLimitedBackgroundMemory)
-  private function setupTextElements(dc as Gfx.Dc, nextIndex as Number) {
-    var parts = $.getTextSectionParts(_regionId, _warnings, _index);
-    var titles = [
-      $.getOrLoadResourceString("Snødekkehistorikk", :SnowpackHistory),
-      $.getOrLoadResourceString("Fjellvær", :MountainWeather),
-    ];
+  private function createTextElement(
+    dc as Gfx.Dc,
+    isSnowpackHistory as Boolean
+  ) as AvalancheForecastElement {
+    return new AvalancheUi.TextSection({
+      :dc => dc,
+      :title => isSnowpackHistory
+        ? $.getOrLoadResourceString("Snødekkehistorikk", :SnowpackHistory)
+        : $.getOrLoadResourceString("Fjellvær", :MountainWeather),
+      :parts => isSnowpackHistory ? _snowpackParts : _weatherParts,
+      :width => _areaWidth,
+      :height => _areaHeight,
+    });
+  }
 
-    for (var i = 0; i < parts.size(); i++) {
-      if (parts[i].size() > 0) {
-        _elements[nextIndex] = new AvalancheUi.TextSection({
-          :dc => dc,
-          :title => titles[i],
-          :parts => parts[i],
-          :width => _areaWidth,
-          :height => _areaHeight,
-        });
-        nextIndex += 1;
+  // Never called: these watches have no text pages.
+  (:limitedBackgroundMemory)
+  private function createTextElement(
+    dc as Gfx.Dc,
+    isSnowpackHistory as Boolean
+  ) as AvalancheForecastElement {
+    throw new SkredvarselGarminException("No text pages on this watch.");
+  }
+
+  // Builds the page nearest the current one that isn't built yet, the next
+  // before the previous.
+  private function buildNearestPage(dc as Gfx.Dc) as Void {
+    for (var distance = 1; distance <= _numElements / 2; distance++) {
+      var next = (_currentPage + distance) % _numElements;
+      if (_elements[next] == null) {
+        getElement(dc, next);
+        return;
+      }
+      var previous =
+        (_currentPage - distance + _numElements * distance) % _numElements;
+      if (_elements[previous] == null) {
+        getElement(dc, previous);
+        return;
       }
     }
   }
-
-  (:limitedBackgroundMemory)
-  private function setupTextElements(dc as Gfx.Dc, nextIndex as Number) {}
 
   public function draw(dc as Gfx.Dc, y0 as Numeric) {
     if ($.DrawOutlines) {
@@ -355,8 +409,12 @@ public class DetailedForecastElements {
         pagesAway += _numElements;
       }
       if (pagesAway.abs() < 1) {
-        _elements[i].draw(dc, _x0 + pagesAway * _fullWidth, y0);
+        getElement(dc, i).draw(dc, _x0 + pagesAway * _fullWidth, y0);
       }
+    }
+
+    if (_idleTicks >= IDLE_TICKS_BEFORE_BUILDING && _numElements > 1) {
+      buildNearestPage(dc);
     }
   }
 

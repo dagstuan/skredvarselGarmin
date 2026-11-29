@@ -34,18 +34,20 @@ class DetailedForecastViewPageLoopDelegate extends DetailedForecastViewDelegate 
     // Memory constrained devices only fetch a single day in the background, refetch since we are in foreground now.
     var numWarnings = _detailedWarnings.size();
 
+    // Only when stale, not on every launch like the forecast list: new data
+    // rebuilds the pages while they're being read. Also when fetched before
+    // "Oppdater varsler" in the forecast list.
+    var refreshRequestedAt = $.refreshRequestedAt;
+    var isRefreshRequested =
+      refreshRequestedAt != null && _fetchedTime.value() < refreshRequestedAt;
     if (
-      $.canMakeWebRequest() &&
-      ($.shouldFetchForecast(
-        $.getDetailedWarningsCacheKeyForRegion(settings[:regionId]),
-        dataAge
-      ) ||
-        numWarnings <= 1)
+      (dataAge > $.TIME_TO_CONSIDER_DATA_STALE ||
+        numWarnings <= 1 ||
+        isRefreshRequested) &&
+      $.canMakeWebRequest()
     ) {
       if ($.Debug) {
-        $.log(
-          "Detailed forecast not fetched since launch or stale. Reloading in background."
-        );
+        $.log("Stale forecast, try to reload in background");
       }
 
       _view.setIsLoading(true);
@@ -61,7 +63,12 @@ class DetailedForecastViewPageLoopDelegate extends DetailedForecastViewDelegate 
     responseCode as Number,
     data as WebRequestDelegateCallbackData
   ) as Void {
-    if (responseCode == 200 && data != null) {
+    var isReceived = responseCode == 200 && data != null;
+    if (isReceived && isSameForecast(data as Array)) {
+      // Usually the case: rebuilding the view would only make it flicker and
+      // jank (see isSameForecast).
+      _fetchedTime = Time.now();
+    } else if (isReceived) {
       _detailedWarnings = data as Array;
       _fetchedTime = Time.now();
 
@@ -91,6 +98,32 @@ class DetailedForecastViewPageLoopDelegate extends DetailedForecastViewDelegate 
     _view.setIsLoading(false);
 
     Ui.requestUpdate();
+  }
+
+  // Whether fetched warnings show the same as the ones shown: the same days,
+  // each published at the same time with the same danger level. A forecast
+  // is published again when anything in it changes, so then the view doesn't
+  // need to be rebuilt.
+  private function isSameForecast(warnings as Array) as Boolean {
+    if (warnings.size() != _detailedWarnings.size()) {
+      return false;
+    }
+
+    for (var i = 0; i < warnings.size(); i++) {
+      var shown = _detailedWarnings[i] as DetailedAvalancheWarning;
+      var fetched = warnings[i] as DetailedAvalancheWarning;
+      if (
+        shown["dangerLevel"] != fetched["dangerLevel"] ||
+        !$.equalsNullable(shown["published"], fetched["published"]) ||
+        !$.equalsNullable(
+          (shown["validity"] as Array)[1],
+          (fetched["validity"] as Array)[1]
+        )
+      ) {
+        return false;
+      }
+    }
+    return true;
   }
 
   public function onKey(evt as Ui.KeyEvent) as Boolean {

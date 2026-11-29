@@ -8,6 +8,8 @@
 	<string id="RemoveAsFavorite">Fjern favoritt</string>
 	<string id="SetAsFavorite">Sett som favoritt</string>
 	<string id="PickRegions">Velg regioner</string>
+	<string id="Refresh">Oppdater varsler</string>
+	<string id="Refreshing">Oppdaterer...</string>
 	<string id="EditForecast">Rediger varsel</string>
 	<string id="NoRegionsSelected">Ingen regioner valgt.</string>
 	<string id="NoProblems">Ingen skredproblemer.</string>

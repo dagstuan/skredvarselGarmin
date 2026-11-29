@@ -8,6 +8,8 @@
 	<string id="RemoveAsFavorite">Unfavorite</string>
 	<string id="SetAsFavorite">Set as favorite</string>
 	<string id="PickRegions">Pick regions</string>
+	<string id="Refresh">Refresh forecasts</string>
+	<string id="Refreshing">Refreshing...</string>
 	<string id="EditForecast">Edit forecast</string>
 	<string id="NoRegionsSelected">No regions selected.</string>
 	<string id="NoProblems">No avalanche problems.</string>

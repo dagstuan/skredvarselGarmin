@@ -185,12 +185,26 @@ module AvalancheUi {
     public function initialize(settings as ExposedHeightSettings) {
       _size = settings[:size];
 
-      _bufferedBitmap = createBufferedBitmap(
-        _size,
+      // Cached, see IconCache.
+      var key = Lang.format("h|$1$|$2$|$3$|$4$", [
         settings[:exposedHeightFill],
+        _size,
         settings[:dangerFillColor],
-        settings[:nonDangerFillColor]
-      );
+        settings[:nonDangerFillColor],
+      ]);
+      var cached = $.getCachedIcon(key);
+      if (cached != null) {
+        _bufferedBitmap = cached;
+      } else {
+        var bitmap = createBufferedBitmap(
+          _size,
+          settings[:exposedHeightFill],
+          settings[:dangerFillColor],
+          settings[:nonDangerFillColor]
+        );
+        _bufferedBitmap = bitmap;
+        $.cacheIcon(key, bitmap);
+      }
     }
 
     private static function createBufferedBitmap(

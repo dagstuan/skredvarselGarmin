@@ -4,18 +4,22 @@ using Toybox.WatchUi as Ui;
 using Toybox.Time;
 
 public class ForecastMenuDelegate extends Ui.Menu2InputDelegate {
+  private var _menu as ForecastMenu;
   private var _regionId as String?;
 
   private var _loadingView as LoadingView?;
 
-  public function initialize() {
+  public function initialize(menu as ForecastMenu) {
     Menu2InputDelegate.initialize();
+    _menu = menu;
   }
 
   public function onSelect(item as Ui.MenuItem) as Void {
     var id = item.getId();
 
-    if (id.equals("edit")) {
+    if (id.equals("refresh")) {
+      _menu.refresh();
+    } else if (id.equals("edit")) {
       WatchUi.pushView(
         new EditMenu(),
         new EditMenuDelegate(),
@@ -36,9 +40,6 @@ public class ForecastMenuDelegate extends Ui.Menu2InputDelegate {
           _loadingView = new LoadingView();
           Ui.pushView(_loadingView, new LoadingViewDelegate(), Ui.SLIDE_BLINK);
 
-          $.markFetchedSinceLaunch(
-            $.getDetailedWarningsCacheKeyForRegion(_regionId)
-          );
           $.loadDetailedWarningsForRegion(_regionId, method(:onReceive), true);
         } else {
           var warnings = data[0];

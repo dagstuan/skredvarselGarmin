@@ -12,6 +12,19 @@ using AvalancheUi;
 // ignored, since DetailedForecastView.onDrag moves the pages.
 var isLatestTouchDragged as Boolean = false;
 
+// [region id, name] of the region last shown, so changing day doesn't load
+// the region names resource again.
+var detailedForecastRegionName as [String, String]?;
+
+function getDetailedForecastRegionName(regionId as String) as String {
+  var cached = $.detailedForecastRegionName;
+  if (cached == null || !cached[0].equals(regionId)) {
+    cached = [regionId, $.getRegionName(regionId)];
+    $.detailedForecastRegionName = cached;
+  }
+  return cached[1];
+}
+
 typedef DetailedForecastViewSettings as {
   :regionId as String,
   :index as Number,
@@ -75,6 +88,10 @@ class DetailedForecastView extends Ui.View {
   private var _previousDragSampleTime as Number = 0;
   private var _currentElement as Number = 0;
   private var _numElements as Number?;
+  // The snowpack history and mountain weather pages' texts, read once per
+  // day shown, see loadTextSectionParts.
+  private var _snowpackParts as Array<AvalancheUi.TextSectionPart> = [];
+  private var _weatherParts as Array<AvalancheUi.TextSectionPart> = [];
 
   private var _pageIndicator as AvalancheUi.PageIndicator =
     new AvalancheUi.PageIndicator();
@@ -212,7 +229,7 @@ class DetailedForecastView extends Ui.View {
 
     _header = new DetailedForecastHeader({
       :dc => dc,
-      :regionName => $.getRegionName(_regionId),
+      :regionName => $.getDetailedForecastRegionName(_regionId),
       :validityDate => $.getHumanReadableDateText(validityDate),
       :locY => 0,
       :locX => 0,
@@ -266,6 +283,8 @@ class DetailedForecastView extends Ui.View {
       :regionId => _regionId,
       :warnings => _warnings,
       :index => _index,
+      :snowpackParts => _snowpackParts,
+      :weatherParts => _weatherParts,
       :height => _mainContentHeight,
       :fullWidth => _width,
     });
@@ -318,6 +337,13 @@ class DetailedForecastView extends Ui.View {
       if (_mainContent != null) {
         _mainContent.finishAnimation();
       }
+      return false;
+    }
+
+    if (_mainContent == null) {
+      // New data arrived during the drag (setWarning), and the pages are
+      // built again in the next frame. Drop the rest of the drag.
+      _dragMode = DRAG_MODE_NONE;
       return false;
     }
 
@@ -444,10 +470,11 @@ class DetailedForecastView extends Ui.View {
     _mainContent = null;
     _footer = null;
 
+    loadTextSectionParts();
     _numElements = $.getNumDetailedForecastElements(
-      _regionId,
-      _warnings,
-      _index
+      _warning,
+      _snowpackParts,
+      _weatherParts
     );
     _forecastElementsIndicator = new AvalancheUi.ForecastElementsIndicator(
       _numElements
@@ -455,4 +482,26 @@ class DetailedForecastView extends Ui.View {
 
     _currentElement = 0;
   }
+
+  // Reads the texts of this day and the day before from Storage, once per
+  // day shown.
+  (:noLimitedBackgroundMemory)
+  private function loadTextSectionParts() as Void {
+    var texts = $.getDetailedWarningTexts(_regionId, _warnings, _index);
+    var previousDayTexts =
+      _index > 0
+        ? $.getDetailedWarningTexts(_regionId, _warnings, _index - 1)
+        : null;
+    _snowpackParts = $.getSnowpackHistoryParts(_warning, texts);
+    _weatherParts = $.getMountainWeatherParts(
+      _warnings,
+      _index,
+      texts,
+      previousDayTexts
+    );
+  }
+
+  // Watches with limited background memory neither fetch nor show the texts.
+  (:limitedBackgroundMemory)
+  private function loadTextSectionParts() as Void {}
 }

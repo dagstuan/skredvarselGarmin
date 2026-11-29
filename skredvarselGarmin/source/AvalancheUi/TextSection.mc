@@ -3,13 +3,128 @@ import Toybox.Lang;
 using Toybox.Graphics as Gfx;
 using Toybox.Math;
 
+// The last few texts wrapped by getWrappedLines, so pages built again (after
+// a refresh, or going back to a day) don't wrap them again.
+const WRAPPED_TEXT_CACHE_SIZE = 8;
+var wrappedTextCache as Dictionary<String, Array<String> > = {};
+var wrappedTextCacheKeys as Array<String> = [];
+
+// text wrapped to width in font, as lines.
+function getWrappedLines(
+  dc as Gfx.Dc,
+  text as String,
+  font as Gfx.FontType,
+  width as Numeric
+) as Array<String> {
+  var key = font + "|" + width + "|" + text;
+  var lines = $.wrappedTextCache[key];
+  if (lines != null) {
+    return lines;
+  }
+
+  lines = $.wrapText(dc, text, font, width);
+  if ($.wrappedTextCacheKeys.size() >= WRAPPED_TEXT_CACHE_SIZE) {
+    $.wrappedTextCache.remove($.wrappedTextCacheKeys[0]);
+    $.wrappedTextCacheKeys = $.wrappedTextCacheKeys.slice(1, null);
+  }
+  $.wrappedTextCache[key] = lines;
+  $.wrappedTextCacheKeys.add(key);
+  return lines;
+}
+
+// Font -> the widths of characters, indexed by character code, measured
+// when first needed. Covers Latin-1 and Latin Extended-A and B (æøå, Swedish
+// and Sami letters); other characters are measured every time.
+const CHAR_WIDTH_TABLE_SIZE = 0x250;
+var charWidthTables as Dictionary<Gfx.FontType, Array<Number?> > = {};
+
+// text wrapped to width in font, as lines: greedily at spaces and newlines,
+// and inside words too long for a line. Graphics.fitTextToArea took about
+// 0.25 ms per character on a fenix 8, 200 ms for a long mountain weather
+// text, so lines are measured here by adding up the widths of their
+// characters, each measured once. The loop does as little as possible per
+// character: function calls and dictionary lookups are slow in Monkey C.
+function wrapText(
+  dc as Gfx.Dc,
+  text as String,
+  font as Gfx.FontType,
+  width as Numeric
+) as Array<String> {
+  var widths = $.charWidthTables[font];
+  if (widths == null) {
+    widths = new [CHAR_WIDTH_TABLE_SIZE] as Array<Number?>;
+    $.charWidthTables[font] = widths;
+  }
+  var maxWidth = width.toNumber();
+
+  var lines = [] as Array<String>;
+  var chars = text.toCharArray();
+  var numChars = chars.size();
+
+  var lineStart = 0;
+  var lineWidth = 0;
+  // The last space on the line, and the line's width up to and including
+  // it.
+  var lastSpace = -1;
+  var widthThroughLastSpace = 0;
+
+  for (var i = 0; i < numChars; i++) {
+    var c = chars[i];
+    var code = c.toNumber();
+    if (code == 10) {
+      // Newline.
+      lines.add(text.substring(lineStart, i) as String);
+      lineStart = i + 1;
+      lineWidth = 0;
+      lastSpace = -1;
+      continue;
+    }
+
+    var charWidth = code < CHAR_WIDTH_TABLE_SIZE ? widths[code] : null;
+    if (charWidth == null) {
+      charWidth = dc.getTextWidthInPixels(c.toString(), font);
+      if (code < CHAR_WIDTH_TABLE_SIZE) {
+        widths[code] = charWidth;
+      }
+    }
+    lineWidth += charWidth;
+
+    if (code == 32) {
+      // Space.
+      lastSpace = i;
+      widthThroughLastSpace = lineWidth;
+    } else if (lineWidth > maxWidth) {
+      if (lastSpace >= lineStart) {
+        // Break at the last space: the rest of the word goes on the next
+        // line.
+        lines.add(text.substring(lineStart, lastSpace) as String);
+        lineStart = lastSpace + 1;
+        lineWidth -= widthThroughLastSpace;
+        lastSpace = -1;
+      } else if (i > lineStart) {
+        // A word too long for a line: break it before this character.
+        lines.add(text.substring(lineStart, i) as String);
+        lineStart = i;
+        lineWidth = charWidth;
+      }
+    }
+  }
+  lines.add(text.substring(lineStart, numChars) as String);
+  return lines;
+}
+
 module AvalancheUi {
-  // [header, text]
-  typedef TextSectionPart as [String, String];
+  typedef TextSectionPart as {
+    // Joined with the title, e.g. "i dag" in "Fjellvær, i dag".
+    :header as String?,
+    :text as String,
+  };
 
   typedef TextSectionSettings as {
     :dc as Gfx.Dc,
-    :title as String,
+    // Shown above each part, joined with its header. Null for text without
+    // headers, like the main text.
+    :title as String?,
     :parts as Array<TextSectionPart>,
     :width as Numeric,
     :height as Numeric,
@@ -17,7 +132,7 @@ module AvalancheUi {
 
   // Auto scrolling parts, each with a header and a text. The title is joined
   // with each header ("Fjellvær, i dag") to save space, and scrolls with the
-  // text.
+  // text. Also used without a title for the main text (see MainText).
   //
   // Drawing the whole text every frame made dragging lag, but one buffered
   // bitmap for a long text, like ScrollingText uses, would be too large. So
@@ -25,8 +140,7 @@ module AvalancheUi {
   // only the tiles around what's visible are kept. Watches without a
   // separate graphics memory pool, or where a tile can't be created, draw
   // the text directly.
-  (:noLimitedBackgroundMemory)
-  class TextSection {
+    class TextSection {
     private const TICKS_AT_START_END = 20;
     private const SCROLL_SPEED = 2;
     // Auto scroll pause after the text is dragged on touch screens.
@@ -38,10 +152,14 @@ module AvalancheUi {
     private var _titleFont = Gfx.FONT_XTINY;
     private var _textFont = Gfx.FONT_SYSTEM_XTINY;
 
-    // [header, fitted text, header height, text height]
-    private var _parts as Array<[String, String, Number, Number]> = [];
+    // [header or null, the text's lines, header height, text height]. The
+    // text is kept as lines, so drawing a tile or the visible part draws only
+    // the lines in it: drawing the whole text into each tile took up to
+    // 80 ms.
+    private var _parts as Array<[String?, Array<String>, Number, Number]> = [];
 
     private var _titleLineHeight as Numeric;
+    private var _textLineHeight as Number;
     private var _partGap as Numeric;
     private var _contentHeight as Numeric = 0;
 
@@ -66,32 +184,44 @@ module AvalancheUi {
       _tileHeight = Math.ceil(height).toNumber();
 
       _titleLineHeight = Gfx.getFontHeight(_titleFont);
+      _textLineHeight = Gfx.getFontHeight(_textFont);
       _partGap = _titleLineHeight * 0.5;
 
+      var title = settings[:title];
       var parts = settings[:parts];
       for (var i = 0; i < parts.size(); i++) {
-        var header = settings[:title] + ", " + parts[i][0].toLower();
-        var headerHeight = _titleLineHeight;
-        if (dc.getTextWidthInPixels(header, _titleFont) > _width) {
-          // Too long for one line on narrow screens.
-          header = settings[:title] + "\n" + parts[i][0];
-          headerHeight = _titleLineHeight * 2;
+        var partHeader = parts[i][:header];
+        var header = title != null ? title : partHeader;
+        var headerHeight = header != null ? _titleLineHeight : 0;
+        if (title != null && partHeader != null) {
+          header = title + ", " + partHeader.toLower();
+          if (dc.getTextWidthInPixels(header, _titleFont) > _width) {
+            // Too long for one line on narrow screens.
+            header = title + "\n" + partHeader;
+            headerHeight = _titleLineHeight * 2;
+          }
         }
 
-        var text = Gfx.fitTextToArea(
-          parts[i][1],
-          _textFont,
-          _width,
-          _height * 10,
-          true
-        );
-        var textHeight = dc.getTextDimensions(text, _textFont)[1];
-        _parts.add([header, text, headerHeight, textHeight]);
+        var lines = $.getWrappedLines(dc, parts[i][:text], _textFont, _width);
+        var textHeight = lines.size() * _textLineHeight;
+        _parts.add([header, lines, headerHeight, textHeight]);
 
         if (i > 0) {
           _contentHeight += _partGap;
         }
         _contentHeight += headerHeight + textHeight;
+      }
+
+      // The top tile, while the page is built: pages are built while nothing
+      // moves (see DetailedForecastElements), so dragging onto the page only
+      // copies it.
+      if (_useTiles) {
+        var tile = createTile(0);
+        if (tile != null) {
+          _tiles[0] = tile;
+        } else {
+          _useTiles = false;
+        }
       }
     }
 
@@ -103,9 +233,10 @@ module AvalancheUi {
       _ticksPausedAfterDrag = 0;
     }
 
+    // Keeps the tiles, so paging back doesn't draw them again. They're freed
+    // with the page when the day view closes.
     public function onHide() as Void {
       _isVisible = false;
-      _tiles = {};
     }
 
     public function onTick() as Void {
@@ -258,23 +389,38 @@ module AvalancheUi {
 
         // Skip parts scrolled outside the content area.
         if (partY1 > y0 && partY0 < y1) {
-          dc.setColor(Gfx.COLOR_LT_GRAY, Gfx.COLOR_TRANSPARENT);
-          dc.drawText(
-            centerX,
-            partY0,
-            _titleFont,
-            part[0],
-            Gfx.TEXT_JUSTIFY_CENTER
-          );
+          if (part[0] != null) {
+            dc.setColor(Gfx.COLOR_LT_GRAY, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(
+              centerX,
+              partY0,
+              _titleFont,
+              part[0],
+              Gfx.TEXT_JUSTIFY_CENTER
+            );
+          }
 
-          dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
-          dc.drawText(
-            centerX,
-            partY0 + part[2],
-            _textFont,
-            part[1],
-            Gfx.TEXT_JUSTIFY_CENTER
+          // Only the lines between y0 and y1.
+          var lines = part[1];
+          var linesY0 = partY0 + part[2];
+          var first = $.max([
+            ((y0 - linesY0) / _textLineHeight).toNumber(),
+            0,
+          ]);
+          var last = $.min(
+            ((y1 - linesY0) / _textLineHeight).toNumber(),
+            lines.size() - 1
           );
+          dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+          for (var line = first; line <= last; line++) {
+            dc.drawText(
+              centerX,
+              linesY0 + line * _textLineHeight,
+              _textFont,
+              lines[line],
+              Gfx.TEXT_JUSTIFY_CENTER
+            );
+          }
         }
 
         partY0 = partY1 + _partGap;

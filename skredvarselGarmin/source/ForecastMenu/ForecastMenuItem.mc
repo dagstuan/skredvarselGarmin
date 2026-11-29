@@ -167,6 +167,15 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
     }
   }
 
+  // Fetches the forecast again, from the list's "Oppdater varsler".
+  public function refresh() as Void {
+    if (_isLocationForecast) {
+      $.loadSimpleForecastForLocation(method(:onReceive), true);
+    } else {
+      $.loadSimpleForecastForRegion(_regionId, method(:onReceive), true);
+    }
+  }
+
   public function getRegionId() as String? {
     if (_isLocationForecast) {
       return _forecastData != null
