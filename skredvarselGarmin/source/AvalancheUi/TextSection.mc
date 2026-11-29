@@ -4,14 +4,14 @@ using Toybox.Graphics as Gfx;
 using Toybox.Math;
 
 // The last few texts wrapped by getWrappedLines, so pages built again (after
-// a refresh, or going back to a day) don't wrap them again: wrapping a long
-// text took up to 250 ms on a fenix 8.
+// a refresh, or going back to a day) don't wrap them again.
 const WRAPPED_TEXT_CACHE_SIZE = 8;
 var wrappedTextCache as Dictionary<String, Array<String> > = {};
 var wrappedTextCacheKeys as Array<String> = [];
 
 // text wrapped to width in font, as lines.
 function getWrappedLines(
+  dc as Gfx.Dc,
   text as String,
   font as Gfx.FontType,
   width as Numeric
@@ -22,9 +22,7 @@ function getWrappedLines(
     return lines;
   }
 
-  lines = $.splitLines(
-    Gfx.fitTextToArea(text, font, width, 100000, true) as String
-  );
+  lines = $.wrapText(dc, text, font, width);
   if ($.wrappedTextCacheKeys.size() >= WRAPPED_TEXT_CACHE_SIZE) {
     $.wrappedTextCache.remove($.wrappedTextCacheKeys[0]);
     $.wrappedTextCacheKeys = $.wrappedTextCacheKeys.slice(1, null);
@@ -34,16 +32,84 @@ function getWrappedLines(
   return lines;
 }
 
-function splitLines(text as String) as Array<String> {
-  var lines = [] as Array<String>;
-  var rest = text;
-  var newline = rest.find("\n");
-  while (newline != null) {
-    lines.add(rest.substring(0, newline) as String);
-    rest = rest.substring(newline + 1, rest.length()) as String;
-    newline = rest.find("\n");
+// Font -> the widths of characters, indexed by character code, measured
+// when first needed. Covers Latin-1 and Latin Extended-A and B (æøå, Swedish
+// and Sami letters); other characters are measured every time.
+const CHAR_WIDTH_TABLE_SIZE = 0x250;
+var charWidthTables as Dictionary<Gfx.FontType, Array<Number?> > = {};
+
+// text wrapped to width in font, as lines: greedily at spaces and newlines,
+// and inside words too long for a line. Graphics.fitTextToArea took about
+// 0.25 ms per character on a fenix 8, 200 ms for a long mountain weather
+// text, so lines are measured here by adding up the widths of their
+// characters, each measured once. The loop does as little as possible per
+// character: function calls and dictionary lookups are slow in Monkey C.
+function wrapText(
+  dc as Gfx.Dc,
+  text as String,
+  font as Gfx.FontType,
+  width as Numeric
+) as Array<String> {
+  var widths = $.charWidthTables[font];
+  if (widths == null) {
+    widths = new [CHAR_WIDTH_TABLE_SIZE] as Array<Number?>;
+    $.charWidthTables[font] = widths;
   }
-  lines.add(rest);
+  var maxWidth = width.toNumber();
+
+  var lines = [] as Array<String>;
+  var chars = text.toCharArray();
+  var numChars = chars.size();
+
+  var lineStart = 0;
+  var lineWidth = 0;
+  // The last space on the line, and the line's width up to and including
+  // it.
+  var lastSpace = -1;
+  var widthThroughLastSpace = 0;
+
+  for (var i = 0; i < numChars; i++) {
+    var c = chars[i];
+    var code = c.toNumber();
+    if (code == 10) {
+      // Newline.
+      lines.add(text.substring(lineStart, i) as String);
+      lineStart = i + 1;
+      lineWidth = 0;
+      lastSpace = -1;
+      continue;
+    }
+
+    var charWidth = code < CHAR_WIDTH_TABLE_SIZE ? widths[code] : null;
+    if (charWidth == null) {
+      charWidth = dc.getTextWidthInPixels(c.toString(), font);
+      if (code < CHAR_WIDTH_TABLE_SIZE) {
+        widths[code] = charWidth;
+      }
+    }
+    lineWidth += charWidth;
+
+    if (code == 32) {
+      // Space.
+      lastSpace = i;
+      widthThroughLastSpace = lineWidth;
+    } else if (lineWidth > maxWidth) {
+      if (lastSpace >= lineStart) {
+        // Break at the last space: the rest of the word goes on the next
+        // line.
+        lines.add(text.substring(lineStart, lastSpace) as String);
+        lineStart = lastSpace + 1;
+        lineWidth -= widthThroughLastSpace;
+        lastSpace = -1;
+      } else if (i > lineStart) {
+        // A word too long for a line: break it before this character.
+        lines.add(text.substring(lineStart, i) as String);
+        lineStart = i;
+        lineWidth = charWidth;
+      }
+    }
+  }
+  lines.add(text.substring(lineStart, numChars) as String);
   return lines;
 }
 
@@ -136,7 +202,7 @@ module AvalancheUi {
           }
         }
 
-        var lines = $.getWrappedLines(parts[i][:text], _textFont, _width);
+        var lines = $.getWrappedLines(dc, parts[i][:text], _textFont, _width);
         var textHeight = lines.size() * _textLineHeight;
         _parts.add([header, lines, headerHeight, textHeight]);
 
