@@ -340,6 +340,13 @@ class DetailedForecastView extends Ui.View {
       return false;
     }
 
+    if (_mainContent == null) {
+      // New data arrived during the drag (setWarning), and the pages are
+      // built again in the next frame. Drop the rest of the drag.
+      _dragMode = DRAG_MODE_NONE;
+      return false;
+    }
+
     if (_dragMode == DRAG_MODE_UNDECIDED) {
       decideDragMode(x, y);
     }
