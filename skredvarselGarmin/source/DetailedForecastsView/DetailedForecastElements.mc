@@ -14,7 +14,6 @@ typedef AvalancheForecastElement as interface {
 
 typedef DetailedForecastElementsSettings as {
   :dc as Gfx.Dc,
-  :regionId as String,
   :warnings as Array<DetailedAvalancheWarning>,
   :index as Number,
   // Read once by DetailedForecastView. Empty if there are no texts.
@@ -108,7 +107,6 @@ public class DetailedForecastElements {
   // than a frame, which would show as jank in a drag or page animation.
   private const IDLE_TICKS_BEFORE_BUILDING = 4;
 
-  private var _regionId as String;
   private var _warning as DetailedAvalancheWarning;
   private var _warnings as Array<DetailedAvalancheWarning>;
   private var _index as Number;
@@ -145,7 +143,6 @@ public class DetailedForecastElements {
       : "See complete forecast at varsom.no";
 
   public function initialize(settings as DetailedForecastElementsSettings) {
-    _regionId = settings[:regionId];
     _warnings = settings[:warnings];
     _index = settings[:index];
     _warning = _warnings[_index];
