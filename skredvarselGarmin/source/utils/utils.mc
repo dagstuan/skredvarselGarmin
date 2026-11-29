@@ -68,6 +68,10 @@ const TIME_TO_SHOW_LOADING = Gregorian.SECONDS_PER_DAY;
 
 const TIME_TO_CONSIDER_DATA_STALE = Gregorian.SECONDS_PER_HOUR / 2;
 
+// When "Oppdater varsler" in the forecast list was last selected, in seconds
+// since the epoch. Detailed forecasts fetched before it count as stale.
+var refreshRequestedAt as Number?;
+
 // Storage keys of the simple forecasts fetched since the app started.
 var fetchedSinceLaunch as Dictionary<String, Boolean> = {};
 

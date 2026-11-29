@@ -8,6 +8,8 @@
 	<string id="RemoveAsFavorite">Ta bort favorit</string>
 	<string id="SetAsFavorite">Markera som favorit</string>
 	<string id="PickRegions">Välj regioner</string>
+	<string id="Refresh">Uppdatera prognoser</string>
+	<string id="Refreshing">Uppdaterar...</string>
 	<string id="EditForecast">Redigera varsel</string>
 	<string id="NoRegionsSelected">Inga regioner valda.</string>
 	<string id="NoProblems">Inga lavinproblem.</string>

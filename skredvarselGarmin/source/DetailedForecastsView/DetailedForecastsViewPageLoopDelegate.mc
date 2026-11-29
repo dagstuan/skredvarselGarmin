@@ -35,9 +35,15 @@ class DetailedForecastViewPageLoopDelegate extends DetailedForecastViewDelegate 
     var numWarnings = _detailedWarnings.size();
 
     // Only when stale, not on every launch like the forecast list: new data
-    // rebuilds the pages while they're being read.
+    // rebuilds the pages while they're being read. Also when fetched before
+    // "Oppdater varsler" in the forecast list.
+    var refreshRequestedAt = $.refreshRequestedAt;
+    var isRefreshRequested =
+      refreshRequestedAt != null && _fetchedTime.value() < refreshRequestedAt;
     if (
-      (dataAge > $.TIME_TO_CONSIDER_DATA_STALE || numWarnings <= 1) &&
+      (dataAge > $.TIME_TO_CONSIDER_DATA_STALE ||
+        numWarnings <= 1 ||
+        isRefreshRequested) &&
       $.canMakeWebRequest()
     ) {
       if ($.Debug) {

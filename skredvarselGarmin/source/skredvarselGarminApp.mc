@@ -99,7 +99,8 @@ function getInitialViewAndDelegate() as [Ui.Views, Ui.InputDelegates?] {
       return [new IntermediateBaseView(), null];
     }
 
-    return [new ForecastMenu(), new ForecastMenuDelegate()];
+    var menu = new ForecastMenu();
+    return [menu, new ForecastMenuDelegate(menu)];
   }
 
   return [new WidgetView(), new WidgetViewDelegate()];

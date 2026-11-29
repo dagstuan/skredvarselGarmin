@@ -18,11 +18,8 @@ public class IntermediateBaseView extends Ui.View {
 
   public function onShow() {
     if (_firstShow) {
-      Ui.pushView(
-        new ForecastMenu(),
-        new ForecastMenuDelegate(),
-        Ui.SLIDE_IMMEDIATE
-      );
+      var menu = new ForecastMenu();
+      Ui.pushView(menu, new ForecastMenuDelegate(menu), Ui.SLIDE_IMMEDIATE);
       _firstShow = false;
     }
 

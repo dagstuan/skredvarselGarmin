@@ -2,6 +2,7 @@ import Toybox.Lang;
 
 using Toybox.WatchUi as Ui;
 using Toybox.Graphics as Gfx;
+using Toybox.Time;
 
 public class ForecastMenu extends Ui.CustomMenu {
   private const _marginLeftRightPercent = 0.13;
@@ -40,7 +41,7 @@ public class ForecastMenu extends Ui.CustomMenu {
         );
       }
 
-      addItem(new ForecastMenuEditMenuItem("edit"));
+      addActionItems(useLocation);
       redrawTitleAndFooter();
       return;
     }
@@ -76,12 +77,55 @@ public class ForecastMenu extends Ui.CustomMenu {
         );
       }
 
-      addItem(new ForecastMenuEditMenuItem("edit"));
+      addActionItems(true);
       setFocus(0);
       redrawTitleAndFooter();
     }
 
     _existingRegionIds = selectedRegionIds;
+  }
+
+  // "Oppdater varsler" when there are forecasts to refresh, and "Velg
+  // regioner".
+  private function addActionItems(hasForecasts as Boolean) as Void {
+    if (hasForecasts) {
+      addItem(
+        new ForecastMenuTextItem(
+          "refresh",
+          $.getOrLoadResourceString("Oppdater varsler", :Refresh),
+          true
+        )
+      );
+    }
+    addItem(
+      new ForecastMenuTextItem(
+        "edit",
+        $.getOrLoadResourceString("Velg regioner", :PickRegions),
+        false
+      )
+    );
+  }
+
+  // "Oppdater varsler": fetches every forecast in the list again, and makes
+  // detailed forecasts fetched before now count as stale (see
+  // refreshRequestedAt).
+  public function refresh() as Void {
+    $.refreshRequestedAt = Time.now().value();
+    for (var i = 0; ; i++) {
+      var item = getItem(i);
+      if (item == null) {
+        break;
+      }
+      if (item instanceof ForecastMenuItem) {
+        item.refresh();
+      }
+    }
+    if (Ui has :showToast) {
+      Ui.showToast(
+        $.getOrLoadResourceString("Oppdaterer...", :Refreshing),
+        null
+      );
+    }
   }
 
   function drawTitle(dc as Gfx.Dc) {
