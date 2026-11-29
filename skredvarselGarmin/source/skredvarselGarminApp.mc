@@ -9,6 +9,28 @@ using Toybox.Time;
 using Toybox.Position;
 using Toybox.Timer;
 
+// Starts the background fetch as soon as it may run: background runs must
+// be at least 5 minutes apart. Replaces the regular sync until the next
+// registerTemporalEvent, which onBackgroundData calls after the run.
+(:glance)
+function requestBackgroundFetchNow() as Void {
+  if ($.getEnableBackgroundFetching() == false) {
+    return;
+  }
+  var at = Time.now().value();
+  var lastRun = Background.getLastTemporalEventTime();
+  if (lastRun != null && lastRun.value() + 5 * 60 > at) {
+    at = lastRun.value() + 5 * 60;
+  }
+  try {
+    Background.registerForTemporalEvent(new Time.Moment(at));
+  } catch (ex) {
+    if ($.Debug) {
+      $.log("Couldn't start the background fetch: " + ex.getErrorMessage());
+    }
+  }
+}
+
 (:glance)
 function registerTemporalEvent() {
   var monkeyVersion = System.getDeviceSettings().monkeyVersion;

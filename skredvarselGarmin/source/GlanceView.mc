@@ -131,6 +131,9 @@ class GlanceView extends Ui.GlanceView {
     if (section != null && section[$.GLANCE_HAS_SUBSCRIPTION] == true) {
       $.deviceScreenWidth = section[$.GLANCE_SCREEN_WIDTH] as Lang.Number?;
       _isLocationForecast = $.getUseLocation();
+      if (_isLocationForecast) {
+        $.updateLocationFromGlance(section);
+      }
       var data =
         section[
           _isLocationForecast

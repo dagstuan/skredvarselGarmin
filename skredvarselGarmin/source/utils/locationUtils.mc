@@ -198,6 +198,41 @@ function hasMovedFrom(
   );
 }
 
+// How far, in degrees (about 2 km), the watch must have moved from where the
+// location forecast is for before the glance starts the background fetch:
+// the background also fetches the regions' forecasts, and avalanche regions
+// are tens of kilometres across.
+(:glance)
+const GLANCE_MOVED_LIMIT = 0.02d;
+
+// When the glance is shown with the location forecast (section is the
+// glance section). If the watch's last known position is newer than the
+// location forecast and has moved from where it's for, stores it and starts
+// the background fetch, so the glance soon shows the forecast for where the
+// watch is. The glance can't fetch itself.
+(:glance)
+function updateLocationFromGlance(section as Lang.Array) as Void {
+  var data = section[$.GLANCE_LOCATION_FORECAST] as Lang.Array?;
+  var position = $.getLastKnownPosition();
+  if (
+    position == null ||
+    data == null ||
+    section.size() <= $.GLANCE_LOCATION_POSITION ||
+    position[2] <= (data[1] as Lang.Number) ||
+    !$.hasMovedFrom(
+      section[$.GLANCE_LOCATION_POSITION] as Lang.Array?,
+      position,
+      GLANCE_MOVED_LIMIT
+    )
+  ) {
+    return;
+  }
+
+  if ($.storeOwnPosition(position)) {
+    $.requestBackgroundFetchNow();
+  }
+}
+
 (:background)
 function getLastLocationTime() as Lang.Number {
   var value = Storage.getValue("last_location_time") as Lang.Number?;
