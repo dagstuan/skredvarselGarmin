@@ -89,7 +89,7 @@ function getSimpleWarningsPathForLocation(
 // Returns [forecast, storedTime] array
 (:background)
 public function getSimpleForecastForLocation() as Array? {
-  return Storage.getValue("location_simple_forecast") as Array?;
+  return Storage.getValue($.LOCATION_SIMPLE_FORECAST_KEY) as Array?;
 }
 
 (:background)
@@ -112,7 +112,7 @@ public function loadSimpleForecastForLocation(
 
   // Becomes the position the location forecast is for when the answer
   // arrives (see WebRequestDelegate.onReceive).
-  Storage.setValue("location_request_position", location);
+  Storage.setValue($.LOCATION_REQUEST_POSITION_KEY, location);
 
   var now = $.getNow();
 
@@ -124,7 +124,7 @@ public function loadSimpleForecastForLocation(
       $.getFormattedDateForApiCall($.subtractDays(now, 2)),
       $.getFormattedDateForApiCall($.addDays(now, 2))
     ),
-    "location_simple_forecast",
+    $.LOCATION_SIMPLE_FORECAST_KEY,
     callback,
     useQueue
   );

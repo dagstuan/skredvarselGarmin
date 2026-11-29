@@ -17,9 +17,9 @@ public class ForecastMenuDelegate extends Ui.Menu2InputDelegate {
   public function onSelect(item as Ui.MenuItem) as Void {
     var id = item.getId();
 
-    if (id.equals("refresh")) {
+    if (id.equals($.FORECAST_MENU_REFRESH_ID)) {
       _menu.refresh();
-    } else if (id.equals("edit")) {
+    } else if (id.equals($.FORECAST_MENU_EDIT_ID)) {
       WatchUi.pushView(
         new EditMenu(),
         new EditMenuDelegate(),

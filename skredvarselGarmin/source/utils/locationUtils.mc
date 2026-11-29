@@ -60,10 +60,10 @@ function getLocation() as [ Lang.Double, Lang.Double ]? {
 
 (:background)
 function findLocation() as [ Lang.Double, Lang.Double ]? {
-  var ownTime = Storage.getValue("own_location_time") as Lang.Number?;
+  var ownTime = Storage.getValue($.OWN_LOCATION_TIME_KEY) as Lang.Number?;
   var ownLocation =
     ownTime != null
-      ? Storage.getValue("own_location") as [ Lang.Double, Lang.Double ]?
+      ? Storage.getValue($.OWN_LOCATION_KEY) as [ Lang.Double, Lang.Double ]?
       : null;
 
   // Get Location from Garmin Weather
@@ -130,7 +130,7 @@ function findLocation() as [ Lang.Double, Lang.Double ]? {
     $.log("Location obtained from Storage.");
   }
   // Get last known Location
-  return Storage.getValue("last_location") as [ Lang.Double, Lang.Double ];
+  return Storage.getValue($.LAST_LOCATION_KEY) as [ Lang.Double, Lang.Double ];
 }
 
 // The watch's last known position, from anything that found one (an
@@ -167,13 +167,13 @@ function storeOwnPosition(
   if (position == null) {
     return false;
   }
-  var storedTime = Storage.getValue("own_location_time") as Lang.Number?;
+  var storedTime = Storage.getValue($.OWN_LOCATION_TIME_KEY) as Lang.Number?;
   if (storedTime != null && position[2] <= storedTime) {
     return false;
   }
   try {
-    Storage.setValue("own_location", [position[0], position[1]]);
-    Storage.setValue("own_location_time", position[2]);
+    Storage.setValue($.OWN_LOCATION_KEY, [position[0], position[1]]);
+    Storage.setValue($.OWN_LOCATION_TIME_KEY, position[2]);
   } catch (ex) {
     return false;
   }
@@ -235,7 +235,7 @@ function updateLocationFromGlance(section as Lang.Array) as Void {
 
 (:background)
 function getLastLocationTime() as Lang.Number {
-  var value = Storage.getValue("last_location_time") as Lang.Number?;
+  var value = Storage.getValue($.LAST_LOCATION_TIME_KEY) as Lang.Number?;
 
   return value != null ? value : 0;
 }
@@ -243,7 +243,7 @@ function getLastLocationTime() as Lang.Number {
 (:background)
 function saveLocation(loc as [ Lang.Double, Lang.Double ]) {
   try {
-    Storage.setValue("last_location", loc);
-    Storage.setValue("last_location_time", Time.now().value());
+    Storage.setValue($.LAST_LOCATION_KEY, loc);
+    Storage.setValue($.LAST_LOCATION_TIME_KEY, Time.now().value());
   } catch (ex) {}
 }

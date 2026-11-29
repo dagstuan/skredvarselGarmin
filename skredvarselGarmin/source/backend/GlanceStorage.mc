@@ -52,7 +52,7 @@ function writeGlanceSection() as Void {
       : null,
     $.withEpochValidity($.getSimpleForecastForLocation()),
     System.getDeviceSettings().screenWidth,
-    Storage.getValue("location_forecast_position"),
+    Storage.getValue($.LOCATION_FORECAST_POSITION_KEY),
   ]);
 }
 
@@ -89,7 +89,7 @@ function withEpochValidity(stored as Array?) as Array? {
 // Whether a forecast stored under this key is shown in the glance.
 (:background)
 function isGlanceForecastKey(storageKey as String) as Boolean {
-  if (storageKey.equals("location_simple_forecast")) {
+  if (storageKey.equals($.LOCATION_SIMPLE_FORECAST_KEY)) {
     return true;
   }
 

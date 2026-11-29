@@ -238,13 +238,9 @@ class skredvarselGarminApp extends Application.AppBase {
     }
     var degrees = info.position.toDegrees();
     $.storeOwnPosition([degrees[0], degrees[1], Time.now().value()]);
-    if (
-      !$.hasMovedFrom(
-        Application.Storage.getValue("location_forecast_position") as Array?,
-        degrees,
-        0.01d
-      )
-    ) {
+    var forecastPosition =
+      Application.Storage.getValue($.LOCATION_FORECAST_POSITION_KEY) as Array?;
+    if (!$.hasMovedFrom(forecastPosition, degrees, 0.01d)) {
       return;
     }
 

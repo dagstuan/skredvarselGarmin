@@ -48,7 +48,7 @@ public class WidgetView extends Ui.View {
       (_regionId != null || _useLocation) &&
       $.shouldFetchForecast(
         _useLocation
-          ? "location_simple_forecast"
+          ? $.LOCATION_SIMPLE_FORECAST_KEY
           : $.getSimpleForecastCacheKeyForRegion(_regionId),
         _forecastData != null ? _dataAge : null
       )

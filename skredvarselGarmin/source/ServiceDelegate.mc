@@ -9,6 +9,9 @@ typedef ReloadDataQueueItem as [String, Numeric];
 
 (:background)
 class ServiceDelegate extends System.ServiceDelegate {
+  // In the reload queue in place of a region id, for the location forecast.
+  private const LOCATION_QUEUE_ID = "location";
+
   private var _reloadQueue as Array<[String, Numeric]> = [];
   private var _currentData as [String, Numeric]?;
 
@@ -66,7 +69,7 @@ class ServiceDelegate extends System.ServiceDelegate {
         );
       }
 
-      _reloadQueue.add(["location", 0]);
+      _reloadQueue.add([LOCATION_QUEUE_ID, 0]);
     } else if ($.Debug) {
       $.log(
         "Not queueing location forecast reload for background update and/or glance update since location is disabled."
@@ -99,7 +102,7 @@ class ServiceDelegate extends System.ServiceDelegate {
     }
 
     if (responseCode == 200) {
-      if (responseCode == 200 && _currentData[0].equals("location")) {
+      if (responseCode == 200 && _currentData[0].equals(LOCATION_QUEUE_ID)) {
         var locationRegionId = (data as LocationAvalancheForecast)[
           "regionId"
         ].toString();
@@ -160,7 +163,7 @@ class ServiceDelegate extends System.ServiceDelegate {
 
       var regionId = _currentData[0];
 
-      if (regionId.equals("location")) {
+      if (regionId.equals(LOCATION_QUEUE_ID)) {
         $.loadSimpleForecastForLocation(method(:onReloadedRegion), false);
       } else if (_currentData[1] == 1) {
         loadDetailedWarningsForRegion();
