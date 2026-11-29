@@ -120,6 +120,9 @@ function switchToInitialView(transition as Ui.SlideType) {
 }
 
 var startupWorkDone as Boolean = false;
+// The forecast list while it's shown, so a GPS fix can refresh its location
+// forecast (see onPosition).
+var forecastMenu as ForecastMenu?;
 var startupTimer as Timer.Timer?;
 
 // Startup work that doesn't need to be done before the first view is drawn:
@@ -139,8 +142,8 @@ function runStartupWork() as Void {
 
   $.updateComplicationIfExists();
   var app = $.getApp();
-  if (app has :fetchPositionIfStale) {
-    app.fetchPositionIfStale();
+  if (app has :requestGpsFix) {
+    app.requestGpsFix();
   }
 }
 
@@ -166,6 +169,9 @@ function getAppInitialView(
     return [new SetupSubscriptionView(), new SetupSubscriptionViewDelegate()];
   }
 
+  if ($.getUseLocation()) {
+    $.storeOwnPosition($.getLastKnownPosition());
+  }
   $.registerTemporalEvent();
 
   var initialViewAndDelegate = $.getInitialViewAndDelegate();
@@ -202,36 +208,42 @@ class skredvarselGarminApp extends Application.AppBase {
     }
   }
 
+  // The GPS fix: fetches the location forecast again if the watch has moved
+  // about 1 km from where it's for.
   function onPosition(info as Position.Info) as Void {
+    if (info.position == null) {
+      return;
+    }
     var degrees = info.position.toDegrees();
-    $.saveLocation(degrees);
-    $.loadSimpleForecastForLocation(method(:onReceive), false);
+    $.storeOwnPosition([degrees[0], degrees[1], Time.now().value()]);
+    if (
+      !$.hasMovedFrom(
+        Application.Storage.getValue("location_forecast_position") as Array?,
+        degrees,
+        0.01d
+      )
+    ) {
+      return;
+    }
+
+    var menu = $.forecastMenu;
+    if (menu != null) {
+      menu.refreshLocationForecast();
+    } else {
+      $.loadSimpleForecastForLocation(method(:onReceive), false);
+    }
   }
 
-  // Only in the app: in the glance, the process is closed before a fix
-  // arrives, so it only cost time on every glance (Værvarsel measured
-  // 12 ms). Without the app, the background sync uses the watch's weather
-  // location or an activity's (see getLocation).
-  function fetchPositionIfStale() {
+  // A one-shot GPS fix every time the app starts, since the watch may have
+  // moved since the last one. Only in the app: in the glance, the process is
+  // closed before a fix arrives. The glance uses the watch's last known
+  // position instead (see updateLocationFromGlance).
+  function requestGpsFix() as Void {
     if ($.getUseLocation()) {
-      var location = $.getLocation();
-      var lastLocationTime = $.getLastLocationTime();
-
-      var dataAge = Time.now().compare(new Time.Moment(lastLocationTime));
-      if (
-        location == null ||
-        lastLocationTime == null ||
-        dataAge > $.TIME_TO_CONSIDER_DATA_STALE
-      ) {
-        if ($.Debug) {
-          $.log("Location is stale. Fetching new location.");
-        }
-
-        Position.enableLocationEvents(
-          Position.LOCATION_ONE_SHOT,
-          method(:onPosition)
-        );
-      }
+      Position.enableLocationEvents(
+        Position.LOCATION_ONE_SHOT,
+        method(:onPosition)
+      );
     }
   }
 
@@ -242,7 +254,7 @@ class skredvarselGarminApp extends Application.AppBase {
   // Kept short, since the glance's first frame holds up scrolling through
   // the glances. The background sync is registered when the app starts,
   // after each background run and when the settings change instead, and
-  // the GPS is only used by the app (see fetchPositionIfStale).
+  // the GPS is only used by the app (see requestGpsFix).
   (:glance)
   public function getGlanceView() {
     return [new GlanceView()];

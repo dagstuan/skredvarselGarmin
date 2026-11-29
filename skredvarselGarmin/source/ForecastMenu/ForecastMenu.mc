@@ -97,10 +97,22 @@ public class ForecastMenu extends Ui.CustomMenu {
 
     _existingRegionIds = selectedRegionIds;
     startPreparing();
+    $.forecastMenu = self;
   }
 
   function onHide() {
     stopPreparing();
+    $.forecastMenu = null;
+  }
+
+  // Fetches the location forecast again, after a GPS fix showed the watch
+  // has moved.
+  public function refreshLocationForecast() as Void {
+    for (var i = 0; i < _items.size(); i++) {
+      if (_items[i].isLocationForecast()) {
+        _items[i].refresh();
+      }
+    }
   }
 
   // Called when an item is drawn. The first time at launch, the work held

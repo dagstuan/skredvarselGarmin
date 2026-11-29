@@ -110,6 +110,10 @@ public function loadSimpleForecastForLocation(
     return;
   }
 
+  // Becomes the position the location forecast is for when the answer
+  // arrives (see WebRequestDelegate.onReceive).
+  Storage.setValue("location_request_position", location);
+
   var now = $.getNow();
 
   $.makeApiRequest(

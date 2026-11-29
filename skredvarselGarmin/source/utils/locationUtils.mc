@@ -6,6 +6,7 @@ using Toybox.Application.Storage;
 using Toybox.Application.Properties;
 using Toybox.Time;
 using Toybox.System;
+using Toybox.Position;
 
 (:background)
 var useLocation as Lang.Boolean?;
@@ -19,32 +20,70 @@ function getUseLocation() as Lang.Boolean {
   return $.useLocation;
 }
 
-// The last position from the watch's weather, and when (System.getTimer), so
-// getLocation doesn't ask the watch and write Storage again within a minute:
+// The position getLocation last chose, and when (System.getTimer), so it
+// doesn't ask the watch's weather and write Storage again within a minute:
 // at app start it's needed twice, and took about 40 ms each time on a
-// fenix 8.
+// fenix 8. Cleared when the watch's own position is stored.
 (:background)
-var weatherLocation as [ Lang.Double, Lang.Double ]?;
+var cachedLocation as [ Lang.Double, Lang.Double ]?;
 (:background)
-var weatherLocationTimer as Lang.Number = 0;
+var cachedLocationTimer as Lang.Number = 0;
 (:background)
-const WEATHER_LOCATION_REUSE_MS = 60000;
+const LOCATION_REUSE_MS = 60000;
 
+// The watch's own position (a GPS fix, or the watch's last known position,
+// see storeOwnPosition) is used unless Garmin Weather's observation is more
+// than this much newer. The weather's position is a nearby weather station's
+// where the phone was when the weather was last updated.
+(:background)
+const WEATHER_PREFERRED_AFTER = 30 * 60;
+
+// The watch's location in degrees: the newest of its own position and Garmin
+// Weather's observation position (see WEATHER_PREFERRED_AFTER), then the last
+// activity's, then the last stored location. Works in the background, which
+// can't ask for a position itself: the app and glance store it.
 (:background)
 function getLocation() as [ Lang.Double, Lang.Double ]? {
-  var cached = $.weatherLocation;
+  var cached = $.cachedLocation;
   if (
     cached != null &&
-    System.getTimer() - $.weatherLocationTimer < WEATHER_LOCATION_REUSE_MS
+    System.getTimer() - $.cachedLocationTimer < LOCATION_REUSE_MS
   ) {
     return cached;
   }
+
+  var location = $.findLocation();
+  $.cachedLocation = location;
+  $.cachedLocationTimer = System.getTimer();
+  return location;
+}
+
+(:background)
+function findLocation() as [ Lang.Double, Lang.Double ]? {
+  var ownTime = Storage.getValue("own_location_time") as Lang.Number?;
+  var ownLocation =
+    ownTime != null
+      ? Storage.getValue("own_location") as [ Lang.Double, Lang.Double ]?
+      : null;
 
   // Get Location from Garmin Weather
   if (Toybox has :Weather) {
     try {
       var w = Weather.getCurrentConditions();
       if (w != null && w.observationLocationPosition != null) {
+        var weatherTime =
+          w.observationTime != null ? w.observationTime.value() : null;
+        if (
+          ownLocation != null &&
+          (weatherTime == null ||
+            weatherTime - (ownTime as Lang.Number) < WEATHER_PREFERRED_AFTER)
+        ) {
+          if ($.Debug) {
+            $.log("Location obtained from the watch's own position");
+          }
+          return ownLocation;
+        }
+
         if ($.Debug) {
           $.log("Location obtained from Weather");
         }
@@ -54,8 +93,6 @@ function getLocation() as [ Lang.Double, Lang.Double ]? {
           $.log(Lang.format("Observed location: $1$, $2$", [loc[0], loc[1]]));
         }
         saveLocation(loc);
-        $.weatherLocation = loc;
-        $.weatherLocationTimer = System.getTimer();
         return loc;
       }
     } catch (ex) {
@@ -63,6 +100,10 @@ function getLocation() as [ Lang.Double, Lang.Double ]? {
         $.log("Failed getting location from Weather: " + ex);
       }
     }
+  }
+
+  if (ownLocation != null) {
+    return ownLocation;
   }
 
   // Get Location from Activity
@@ -90,6 +131,71 @@ function getLocation() as [ Lang.Double, Lang.Double ]? {
   }
   // Get last known Location
   return Storage.getValue("last_location") as [ Lang.Double, Lang.Double ];
+}
+
+// The watch's last known position, from anything that found one (an
+// activity, another app, an earlier GPS fix), and when it was found, in
+// seconds since the epoch. Answers at once, unlike asking for a GPS fix.
+// Null if there is none.
+(:glance)
+function getLastKnownPosition() as [ Lang.Double, Lang.Double, Lang.Number ]? {
+  var info = Position.getInfo();
+  if (
+    info == null ||
+    info.position == null ||
+    info.when == null ||
+    info.accuracy == Position.QUALITY_NOT_AVAILABLE
+  ) {
+    return null;
+  }
+
+  var loc = info.position.toDegrees();
+  var lat = loc[0];
+  var lon = loc[1];
+  if ((lat == 0.0d && lon == 0.0d) || lat.abs() > 90 || lon.abs() > 180) {
+    return null;
+  }
+  return [lat, lon, info.when.value()];
+}
+
+// Stores position ([lat, lon, seconds since the epoch]) as the watch's own
+// position, if it's newer than the stored one. True if it was stored.
+(:glance)
+function storeOwnPosition(
+  position as [ Lang.Double, Lang.Double, Lang.Number ]?
+) as Lang.Boolean {
+  if (position == null) {
+    return false;
+  }
+  var storedTime = Storage.getValue("own_location_time") as Lang.Number?;
+  if (storedTime != null && position[2] <= storedTime) {
+    return false;
+  }
+  try {
+    Storage.setValue("own_location", [position[0], position[1]]);
+    Storage.setValue("own_location_time", position[2]);
+  } catch (ex) {
+    return false;
+  }
+  $.cachedLocation = null;
+  return true;
+}
+
+// Whether location ([lat, lon, ...]) is more than limit degrees from where
+// the stored location forecast is for. True if that isn't known.
+(:glance)
+function hasMovedFrom(
+  forecastPosition as Lang.Array?,
+  location as Lang.Array,
+  limit as Lang.Double
+) as Lang.Boolean {
+  return (
+    forecastPosition == null ||
+    ((location[0] as Lang.Double) - (forecastPosition[0] as Lang.Double))
+      .abs() > limit ||
+    ((location[1] as Lang.Double) - (forecastPosition[1] as Lang.Double))
+      .abs() > limit
+  );
 }
 
 (:background)
