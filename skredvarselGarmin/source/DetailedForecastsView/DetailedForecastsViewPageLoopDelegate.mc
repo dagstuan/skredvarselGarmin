@@ -34,18 +34,14 @@ class DetailedForecastViewPageLoopDelegate extends DetailedForecastViewDelegate 
     // Memory constrained devices only fetch a single day in the background, refetch since we are in foreground now.
     var numWarnings = _detailedWarnings.size();
 
+    // Only when stale, not on every launch like the forecast list: new data
+    // rebuilds the pages while they're being read.
     if (
-      $.canMakeWebRequest() &&
-      ($.shouldFetchForecast(
-        $.getDetailedWarningsCacheKeyForRegion(settings[:regionId]),
-        dataAge
-      ) ||
-        numWarnings <= 1)
+      (dataAge > $.TIME_TO_CONSIDER_DATA_STALE || numWarnings <= 1) &&
+      $.canMakeWebRequest()
     ) {
       if ($.Debug) {
-        $.log(
-          "Detailed forecast not fetched since launch or stale. Reloading in background."
-        );
+        $.log("Stale forecast, try to reload in background");
       }
 
       _view.setIsLoading(true);

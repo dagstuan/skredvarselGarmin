@@ -68,24 +68,22 @@ const TIME_TO_SHOW_LOADING = Gregorian.SECONDS_PER_DAY;
 
 const TIME_TO_CONSIDER_DATA_STALE = Gregorian.SECONDS_PER_HOUR / 2;
 
-// Storage keys of the forecasts fetched since the app started.
+// Storage keys of the simple forecasts fetched since the app started.
 var fetchedSinceLaunch as Dictionary<String, Boolean> = {};
 
-function markFetchedSinceLaunch(storageKey as String) as Void {
-  $.fetchedSinceLaunch[storageKey] = true;
-}
-
-// Whether to fetch the forecast stored under storageKey, given the stored
-// data's age (null if there is none). The app fetches each forecast the first
-// time it's shown after launch, even if the stored data is young, and later
-// when it's stale. Returning true marks it as fetched.
+// Whether to fetch the simple forecast stored under storageKey, given the
+// stored data's age (null if there is none). The forecast list and the widget
+// fetch each forecast the first time it's shown after launch, even if the
+// stored data is young, and later when it's stale. Returning true marks it as
+// fetched. Detailed forecasts are only fetched when stale, see
+// DetailedForecastViewPageLoopDelegate.
 function shouldFetchForecast(storageKey as String, dataAge as Number?) as Boolean {
   if (
     dataAge == null ||
     dataAge > TIME_TO_CONSIDER_DATA_STALE ||
     !$.fetchedSinceLaunch.hasKey(storageKey)
   ) {
-    $.markFetchedSinceLaunch(storageKey);
+    $.fetchedSinceLaunch[storageKey] = true;
     return true;
   }
 
