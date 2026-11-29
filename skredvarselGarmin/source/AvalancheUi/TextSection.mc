@@ -3,6 +3,55 @@ import Toybox.Lang;
 using Toybox.Graphics as Gfx;
 using Toybox.Math;
 
+// The last few texts wrapped by getWrappedLines, so going back to a day, or
+// to the day after (whose mountain weather page also shows this day's), doesn't
+// wrap them again: wrapping a long text took up to 250 ms on a fenix 8.
+(:noLimitedBackgroundMemory)
+const WRAPPED_TEXT_CACHE_SIZE = 6;
+(:noLimitedBackgroundMemory)
+var wrappedTextCache as Dictionary<String, Array<String> > = {};
+(:noLimitedBackgroundMemory)
+var wrappedTextCacheKeys as Array<String> = [];
+
+// text wrapped to width in font, as lines.
+(:noLimitedBackgroundMemory)
+function getWrappedLines(
+  text as String,
+  font as Gfx.FontType,
+  width as Numeric
+) as Array<String> {
+  var key = font + "|" + width + "|" + text;
+  var lines = $.wrappedTextCache[key];
+  if (lines != null) {
+    return lines;
+  }
+
+  lines = $.splitLines(
+    Gfx.fitTextToArea(text, font, width, 100000, true) as String
+  );
+  if ($.wrappedTextCacheKeys.size() >= WRAPPED_TEXT_CACHE_SIZE) {
+    $.wrappedTextCache.remove($.wrappedTextCacheKeys[0]);
+    $.wrappedTextCacheKeys = $.wrappedTextCacheKeys.slice(1, null);
+  }
+  $.wrappedTextCache[key] = lines;
+  $.wrappedTextCacheKeys.add(key);
+  return lines;
+}
+
+(:noLimitedBackgroundMemory)
+function splitLines(text as String) as Array<String> {
+  var lines = [] as Array<String>;
+  var rest = text;
+  var newline = rest.find("\n");
+  while (newline != null) {
+    lines.add(rest.substring(0, newline) as String);
+    rest = rest.substring(newline + 1, rest.length()) as String;
+    newline = rest.find("\n");
+  }
+  lines.add(rest);
+  return lines;
+}
+
 module AvalancheUi {
   // [header, text]
   typedef TextSectionPart as [String, String];
@@ -38,10 +87,13 @@ module AvalancheUi {
     private var _titleFont = Gfx.FONT_XTINY;
     private var _textFont = Gfx.FONT_SYSTEM_XTINY;
 
-    // [header, fitted text, header height, text height]
-    private var _parts as Array<[String, String, Number, Number]> = [];
+    // [header, the text's lines, header height, text height]. The text is
+    // kept as lines, so drawing a tile or the visible part draws only the
+    // lines in it: drawing the whole text into each tile took up to 80 ms.
+    private var _parts as Array<[String, Array<String>, Number, Number]> = [];
 
     private var _titleLineHeight as Numeric;
+    private var _textLineHeight as Number;
     private var _partGap as Numeric;
     private var _contentHeight as Numeric = 0;
 
@@ -66,6 +118,7 @@ module AvalancheUi {
       _tileHeight = Math.ceil(height).toNumber();
 
       _titleLineHeight = Gfx.getFontHeight(_titleFont);
+      _textLineHeight = Gfx.getFontHeight(_textFont);
       _partGap = _titleLineHeight * 0.5;
 
       var parts = settings[:parts];
@@ -78,20 +131,26 @@ module AvalancheUi {
           headerHeight = _titleLineHeight * 2;
         }
 
-        var text = Gfx.fitTextToArea(
-          parts[i][1],
-          _textFont,
-          _width,
-          _height * 10,
-          true
-        );
-        var textHeight = dc.getTextDimensions(text, _textFont)[1];
-        _parts.add([header, text, headerHeight, textHeight]);
+        var lines = $.getWrappedLines(parts[i][1], _textFont, _width);
+        var textHeight = lines.size() * _textLineHeight;
+        _parts.add([header, lines, headerHeight, textHeight]);
 
         if (i > 0) {
           _contentHeight += _partGap;
         }
         _contentHeight += headerHeight + textHeight;
+      }
+
+      // The top tile, while the page is built: pages are built while nothing
+      // moves (see DetailedForecastElements), so dragging onto the page only
+      // copies it.
+      if (_useTiles) {
+        var tile = createTile(0);
+        if (tile != null) {
+          _tiles[0] = tile;
+        } else {
+          _useTiles = false;
+        }
       }
     }
 
@@ -103,9 +162,10 @@ module AvalancheUi {
       _ticksPausedAfterDrag = 0;
     }
 
+    // Keeps the tiles, so paging back doesn't draw them again. They're freed
+    // with the page when the day view closes.
     public function onHide() as Void {
       _isVisible = false;
-      _tiles = {};
     }
 
     public function onTick() as Void {
@@ -267,14 +327,27 @@ module AvalancheUi {
             Gfx.TEXT_JUSTIFY_CENTER
           );
 
-          dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
-          dc.drawText(
-            centerX,
-            partY0 + part[2],
-            _textFont,
-            part[1],
-            Gfx.TEXT_JUSTIFY_CENTER
+          // Only the lines between y0 and y1.
+          var lines = part[1];
+          var linesY0 = partY0 + part[2];
+          var first = $.max([
+            ((y0 - linesY0) / _textLineHeight).toNumber(),
+            0,
+          ]);
+          var last = $.min(
+            ((y1 - linesY0) / _textLineHeight).toNumber(),
+            lines.size() - 1
           );
+          dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+          for (var line = first; line <= last; line++) {
+            dc.drawText(
+              centerX,
+              linesY0 + line * _textLineHeight,
+              _textFont,
+              lines[line],
+              Gfx.TEXT_JUSTIFY_CENTER
+            );
+          }
         }
 
         partY0 = partY1 + _partGap;
