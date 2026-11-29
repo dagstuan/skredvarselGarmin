@@ -68,6 +68,11 @@ const TIME_TO_SHOW_LOADING = Gregorian.SECONDS_PER_DAY;
 
 const TIME_TO_CONSIDER_DATA_STALE = Gregorian.SECONDS_PER_HOUR / 2;
 
+// Whether a and b are equal, also when either is null.
+function equalsNullable(a as Object?, b as Object?) as Boolean {
+  return a == null ? b == null : a.equals(b);
+}
+
 // When "Oppdater varsler" in the forecast list was last selected, in seconds
 // since the epoch. Detailed forecasts fetched before it count as stale.
 var refreshRequestedAt as Number?;
