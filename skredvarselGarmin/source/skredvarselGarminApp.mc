@@ -7,6 +7,7 @@ using Toybox.Background;
 using Toybox.Time.Gregorian;
 using Toybox.Time;
 using Toybox.Position;
+using Toybox.Timer;
 
 (:glance)
 function registerTemporalEvent() {
@@ -118,6 +119,31 @@ function switchToInitialView(transition as Ui.SlideType) {
   );
 }
 
+var startupWorkDone as Boolean = false;
+var startupTimer as Timer.Timer?;
+
+// Startup work that doesn't need to be done before the first view is drawn:
+// the complication update and the position check took about 110 ms of the
+// 400 ms before the forecast list showed on a fenix 8. The forecast list
+// calls this right after its first frame, and a timer after 2 seconds in case
+// another view is shown.
+function runStartupWork() as Void {
+  if ($.startupWorkDone) {
+    return;
+  }
+  $.startupWorkDone = true;
+  if ($.startupTimer != null) {
+    $.startupTimer.stop();
+    $.startupTimer = null;
+  }
+
+  $.updateComplicationIfExists();
+  var app = $.getApp();
+  if (app has :fetchPositionIfStale) {
+    app.fetchPositionIfStale();
+  }
+}
+
 // The body of skredvarselGarminApp.getInitialView. It's a global function,
 // since the app class is also loaded in the glance and background processes,
 // which have little memory and never show these views.
@@ -128,7 +154,9 @@ function getAppInitialView(
   // into view (see the comment there).
   $.resetStorageCacheIfRequired();
   $.ensureGlanceSection();
-  $.updateComplicationIfExists();
+  // In case no view runs it after its first frame (see runStartupWork).
+  $.startupTimer = new Timer.Timer();
+  $.startupTimer.start(new Lang.Method($, :runStartupWork), 2000, false);
 
   if ($.getHasSubscription() == false) {
     if ($.Debug) {
@@ -140,9 +168,6 @@ function getAppInitialView(
 
   $.registerTemporalEvent();
 
-  if (app has :fetchPositionIfStale) {
-    app.fetchPositionIfStale();
-  }
   var initialViewAndDelegate = $.getInitialViewAndDelegate();
 
   if (initialViewAndDelegate[1] != null) {

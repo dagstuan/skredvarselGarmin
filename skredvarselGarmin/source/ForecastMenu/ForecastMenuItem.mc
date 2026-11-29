@@ -46,6 +46,9 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
   private var _storedTime as Number?;
 
   private var _bufferedBitmap as Gfx.BufferedBitmap?;
+  // Set at launch: the fetch starts after the list's first frame (see
+  // ForecastMenu.onFirstFrame).
+  private var _isFetchPending as Boolean = false;
 
   public function initialize(settings as ForecastMenuItemSettings) {
     if (settings[:regionId] == null && settings[:isLocationForecast] == null) {
@@ -89,6 +92,18 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
           "Simple forecast for menu item not fetched since launch or stale. Reloading in background."
         );
       }
+      if ($.startupWorkDone) {
+        fetch();
+      } else {
+        _isFetchPending = true;
+      }
+    }
+  }
+
+  // Starts the fetch held back at launch.
+  public function startPendingFetch() as Void {
+    if (_isFetchPending) {
+      _isFetchPending = false;
       fetch();
     }
   }
@@ -189,6 +204,7 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
     if (self has :drawFocusIndicator) {
       drawFocusIndicator(dc);
     }
+    _menu.onItemDrawn();
   }
 
   (:gpsmap)

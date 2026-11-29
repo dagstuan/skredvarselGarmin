@@ -20,9 +20,11 @@ public function updateSkredvarselComplication() {
     }
   }
 
-  $.log(
-    Lang.format("Setting new complication value $1$", [newComplicationValue])
-  );
+  if ($.Debug) {
+    $.log(
+      Lang.format("Setting new complication value $1$", [newComplicationValue])
+    );
+  }
 
   try {
     if (Toybox.Complications has :updateComplication) {

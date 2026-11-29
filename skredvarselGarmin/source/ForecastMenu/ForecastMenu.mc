@@ -23,6 +23,7 @@ public class ForecastMenu extends Ui.CustomMenu {
   private var _footerTime as Number?;
 
   private var _prepareTimer as Timer.Timer?;
+  private var _firstFrameTimer as Timer.Timer?;
 
   private var _font = Gfx.FONT_XTINY;
   private var _fontHeight = Gfx.getFontHeight(_font);
@@ -100,6 +101,25 @@ public class ForecastMenu extends Ui.CustomMenu {
 
   function onHide() {
     stopPreparing();
+  }
+
+  // Called when an item is drawn. The first time at launch, the work held
+  // back until the list was on screen runs right after this frame.
+  public function onItemDrawn() as Void {
+    if (!$.startupWorkDone && _firstFrameTimer == null) {
+      _firstFrameTimer = new Timer.Timer();
+      _firstFrameTimer.start(method(:onFirstFrame), 1, false);
+    }
+  }
+
+  // The complication update, the position check and the items' fetches,
+  // after the list's first frame (see runStartupWork).
+  public function onFirstFrame() as Void {
+    _firstFrameTimer = null;
+    $.runStartupWork();
+    for (var i = 0; i < _items.size(); i++) {
+      _items[i].startPendingFetch();
+    }
   }
 
   private function addForecastItem(item as ForecastMenuItem) as Void {
