@@ -14,7 +14,7 @@ module AvalancheUi {
 
   public class ValidExpositions {
     private var _radius as Numeric;
-    private var _font as Ui.Resource = Ui.loadResource($.Rez.Fonts.roboto);
+    private var _font as Ui.FontResource = $.getExpositionsFont();
     private var _fontHeight as Number = Gfx.getFontHeight(_font);
 
     private var _bufferedBitmap as Gfx.BufferedBitmap;
@@ -22,7 +22,20 @@ module AvalancheUi {
     public function initialize(settings as ValidExpositionsSettings) {
       _radius = settings[:radius];
 
-      _bufferedBitmap = createBufferedBitmap(settings);
+      // Cached, see IconCache.
+      var key = Lang.format("e|$1$|$2$|$3$|$4$", [
+        settings[:validExpositions],
+        _radius,
+        settings[:dangerFillColor],
+        settings[:nonDangerFillColor],
+      ]);
+      var cached = $.getCachedIcon(key);
+      if (cached != null) {
+        _bufferedBitmap = cached;
+      } else {
+        _bufferedBitmap = createBufferedBitmap(settings);
+        $.cacheIcon(key, _bufferedBitmap);
+      }
     }
 
     private function createBufferedBitmap(
