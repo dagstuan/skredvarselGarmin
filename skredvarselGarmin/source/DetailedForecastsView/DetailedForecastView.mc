@@ -88,8 +88,10 @@ class DetailedForecastView extends Ui.View {
   private var _previousDragSampleTime as Number = 0;
   private var _currentElement as Number = 0;
   private var _numElements as Number?;
-  // Read once per day shown, see setWarning.
-  private var _textSectionParts as TextSectionParts = [[], []];
+  // The snowpack history and mountain weather pages' texts, read once per
+  // day shown, see loadTextSectionParts.
+  private var _snowpackParts as Array<AvalancheUi.TextSectionPart> = [];
+  private var _weatherParts as Array<AvalancheUi.TextSectionPart> = [];
 
   private var _pageIndicator as AvalancheUi.PageIndicator =
     new AvalancheUi.PageIndicator();
@@ -281,7 +283,8 @@ class DetailedForecastView extends Ui.View {
       :regionId => _regionId,
       :warnings => _warnings,
       :index => _index,
-      :textSectionParts => _textSectionParts,
+      :snowpackParts => _snowpackParts,
+      :weatherParts => _weatherParts,
       :height => _mainContentHeight,
       :fullWidth => _width,
     });
@@ -460,10 +463,11 @@ class DetailedForecastView extends Ui.View {
     _mainContent = null;
     _footer = null;
 
-    _textSectionParts = $.getTextSectionParts(_regionId, _warnings, _index);
+    loadTextSectionParts();
     _numElements = $.getNumDetailedForecastElements(
       _warning,
-      _textSectionParts
+      _snowpackParts,
+      _weatherParts
     );
     _forecastElementsIndicator = new AvalancheUi.ForecastElementsIndicator(
       _numElements
@@ -471,4 +475,26 @@ class DetailedForecastView extends Ui.View {
 
     _currentElement = 0;
   }
+
+  // Reads the texts of this day and the day before from Storage, once per
+  // day shown.
+  (:noLimitedBackgroundMemory)
+  private function loadTextSectionParts() as Void {
+    var texts = $.getDetailedWarningTexts(_regionId, _warnings, _index);
+    var previousDayTexts =
+      _index > 0
+        ? $.getDetailedWarningTexts(_regionId, _warnings, _index - 1)
+        : null;
+    _snowpackParts = $.getSnowpackHistoryParts(_warning, texts);
+    _weatherParts = $.getMountainWeatherParts(
+      _warnings,
+      _index,
+      texts,
+      previousDayTexts
+    );
+  }
+
+  // Watches with limited background memory neither fetch nor show the texts.
+  (:limitedBackgroundMemory)
+  private function loadTextSectionParts() as Void {}
 }
