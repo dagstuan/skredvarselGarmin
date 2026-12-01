@@ -1,0 +1,89 @@
+name: Garmin Build
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - skredvarselGarmin/**
+      - .github/workflows/garmin-build.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Docker image behind blackshadev/garmin-connectiq-build-action.
+  CIQ_TOOLS_IMAGE: ghcr.io/blackshadev/garmin-connectiq-tools:9.3.0
+
+jobs:
+  build:
+    name: Build for ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: fenix8solar47mm
+            name: Fenix 8 Solar 47mm
+          - device: fenix847mm
+            name: Fenix 8 47mm (AMOLED)
+          - device: fenix7pro
+            name: Fenix 7 Pro 47mm
+    env:
+      DEVICE: ${{ matrix.device }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # This image ships Connect IQ SDK 9.3.0 and device files, so no Garmin
+      # login is needed. Its own Java lacks lcms, which the SVG resources need,
+      # so copy the SDK and devices out and compile with the runner's Java.
+      - name: Get SDK and device files
+        run: |
+          container=$(docker create "$CIQ_TOOLS_IMAGE")
+          trap 'docker rm "$container" >/dev/null' EXIT
+          docker cp "$container:/connectiq" "$RUNNER_TEMP/connectiq"
+          mkdir -p "$HOME/.Garmin/ConnectIQ"
+          docker cp "$container:/root/.Garmin/ConnectIQ/Devices" "$HOME/.Garmin/ConnectIQ/Devices"
+          if [ ! -f "$HOME/.Garmin/ConnectIQ/Devices/$DEVICE/compiler.json" ]; then
+            echo "::error::$CIQ_TOOLS_IMAGE has no device files for $DEVICE."
+            exit 1
+          fi
+
+      - name: Prepare developer key
+        env:
+          CIQ_DEVELOPER_KEY: ${{ secrets.CIQ_DEVELOPER_KEY }}
+        run: |
+          umask 077
+          if [ -n "$CIQ_DEVELOPER_KEY" ]; then
+            printf '%s' "$CIQ_DEVELOPER_KEY" | base64 -d > "$RUNNER_TEMP/developer_key"
+          else
+            echo "::warning::CIQ_DEVELOPER_KEY secret is not set; signing with a throwaway key. Sideloading this build may replace the app's stored settings."
+            openssl genrsa -out "$RUNNER_TEMP/developer_key.pem" 4096
+            openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt \
+              -in "$RUNNER_TEMP/developer_key.pem" -out "$RUNNER_TEMP/developer_key"
+          fi
+
+      - name: Build
+        working-directory: ./skredvarselGarmin
+        run: |
+          mkdir -p bin
+          java -jar "$RUNNER_TEMP/connectiq/bin/monkeybrains.jar" \
+            -f monkey.jungle -d "$DEVICE" -y "$RUNNER_TEMP/developer_key" \
+            -o bin/skredvarsel.prg -r -w
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: skredvarsel-${{ matrix.device }}-${{ github.sha }}
+          path: skredvarselGarmin/bin/skredvarsel.prg
+          if-no-files-found: error
