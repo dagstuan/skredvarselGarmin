@@ -14,8 +14,13 @@ class CommandExecutor {
     _tail = null;
   }
 
-  function addCommand(path, storageKey, callback, isDetailed as Boolean) {
-    var command = new WebRequestCommand(path, storageKey, callback, isDetailed);
+  function addCommand(path, storageKey, callback, highPriority as Boolean) {
+    var command = new WebRequestCommand(
+      path,
+      storageKey,
+      callback,
+      highPriority
+    );
 
     command._queue = self;
 
@@ -24,11 +29,10 @@ class CommandExecutor {
       _tail = command;
 
       command.start();
-    } else if (isDetailed) {
-      // Let the active request finish, then fetch the selected forecasts
-      // before resuming the queued forecast list refreshes.
+    } else if (highPriority) {
+      // Keep the active request first and preserve FIFO within each priority.
       var previous = _head;
-      while (previous._next != null && previous._next.isDetailed) {
+      while (previous._next != null && previous._next.highPriority) {
         previous = previous._next;
       }
       command._next = previous._next;
@@ -60,7 +64,7 @@ class CommandExecutor {
 class WebRequestCommand {
   var _next;
   var _queue;
-  var isDetailed as Boolean;
+  var highPriority as Boolean;
   private var _path;
   private var _storageKey;
   private var _callback;
@@ -69,12 +73,12 @@ class WebRequestCommand {
     path as String,
     storageKey as String,
     callback,
-    isDetailed as Boolean
+    highPriority as Boolean
   ) {
     _path = path;
     _storageKey = storageKey;
     _callback = callback;
-    self.isDetailed = isDetailed;
+    self.highPriority = highPriority;
   }
 
   function start() {

@@ -153,7 +153,12 @@ class ServiceDelegate extends System.ServiceDelegate {
     );
     var storageKey = $.getDetailedWarningsCacheKeyForRegion(regionId);
 
-    $.makeApiRequest(path, storageKey, method(:onReloadedRegion), false);
+    $.makeApiRequest(
+      path,
+      storageKey,
+      method(:onReloadedRegion),
+      $.API_REQUEST_DIRECT
+    );
   }
 
   private function reloadNextRegion() as Boolean {

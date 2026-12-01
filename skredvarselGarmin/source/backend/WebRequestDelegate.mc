@@ -42,13 +42,20 @@ function makeGetRequestWithAuthorization(
 }
 
 (:background)
+enum ApiRequestMode {
+  API_REQUEST_DIRECT,
+  API_REQUEST_QUEUED,
+  API_REQUEST_HIGH_PRIORITY,
+}
+
+(:background)
 function makeApiRequest(
   path as String,
   storageKey as String,
   callback as WebRequestDelegateCallback,
-  useQueue as Boolean
+  mode as ApiRequestMode
 ) {
-  if (useQueue) {
+  if (mode != API_REQUEST_DIRECT) {
     if ($.commandQueue == null) {
       $.commandQueue = new CommandExecutor();
     }
@@ -56,7 +63,7 @@ function makeApiRequest(
       path,
       storageKey,
       callback,
-      $.isDetailedWarningsCacheKey(storageKey)
+      mode == API_REQUEST_HIGH_PRIORITY
     );
   } else {
     var delegate = new WebRequestDelegate(path, storageKey, callback);
