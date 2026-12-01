@@ -1,6 +1,7 @@
 import Toybox.Lang;
 
 using Toybox.Graphics as Gfx;
+using Toybox.System;
 
 module AvalancheUi {
   typedef LoadingSpinnerSettings as {
@@ -14,8 +15,8 @@ module AvalancheUi {
     private var _locY as Numeric;
     private var _radius as Numeric;
 
-    private var _angle as Numeric = 0;
-    private var _anglePerTick = 40;
+    private var _startedAt as Number = System.getTimer();
+    private const MS_PER_REVOLUTION = 900;
 
     private var _penWidth = 2;
 
@@ -23,10 +24,6 @@ module AvalancheUi {
       _radius = settings[:radius];
       _locX = settings[:locX];
       _locY = settings[:locY];
-    }
-
-    public function onTick() {
-      _angle = (_angle - _anglePerTick) % 360;
     }
 
     public function draw(dc as Gfx.Dc) {
@@ -37,14 +34,18 @@ module AvalancheUi {
       dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
       dc.setPenWidth(_penWidth);
 
+      // Keep the rotation speed steady when a redraw arrives late.
+      var elapsed = (System.getTimer() - _startedAt) % MS_PER_REVOLUTION;
+      var angle = 359 - (elapsed * 360) / MS_PER_REVOLUTION;
       dc.drawArc(
         _locX,
         _locY,
         _radius - _penWidth / 2.0,
         Gfx.ARC_CLOCKWISE,
-        _angle,
-        (_angle - 270) % 360
+        angle,
+        (angle + 90) % 360
       );
+      dc.setPenWidth(1);
     }
   }
 }

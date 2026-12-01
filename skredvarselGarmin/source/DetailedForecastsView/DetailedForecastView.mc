@@ -113,9 +113,6 @@ class DetailedForecastView extends Ui.View {
     if (_header != null) {
       _header.onTick();
     }
-    if (_footer != null) {
-      _footer.onTick();
-    }
     if (_mainContent != null) {
       _mainContent.onTick();
     }
@@ -202,7 +199,7 @@ class DetailedForecastView extends Ui.View {
     );
 
     var mainContentY0 = dangerLevelY0 + _dangerLevelHeight;
-    _mainContent.draw(dc, mainContentY0);
+    _mainContent.draw(dc, mainContentY0, !_isLoading);
 
     var footerY0 = mainContentY0 + _mainContentHeight;
     _footer.draw(dc, footerY0);

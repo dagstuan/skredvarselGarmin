@@ -14,8 +14,13 @@ class CommandExecutor {
     _tail = null;
   }
 
-  function addCommand(path, storageKey, callback) {
-    var command = new WebRequestCommand(path, storageKey, callback);
+  function addCommand(path, storageKey, callback, highPriority as Boolean) {
+    var command = new WebRequestCommand(
+      path,
+      storageKey,
+      callback,
+      highPriority
+    );
 
     command._queue = self;
 
@@ -24,6 +29,17 @@ class CommandExecutor {
       _tail = command;
 
       command.start();
+    } else if (highPriority) {
+      // Keep the active request first and preserve FIFO within each priority.
+      var previous = _head;
+      while (previous._next != null && previous._next.highPriority) {
+        previous = previous._next;
+      }
+      command._next = previous._next;
+      previous._next = command;
+      if (command._next == null) {
+        _tail = command;
+      }
     } else {
       _tail._next = command;
       _tail = command;
@@ -48,14 +64,21 @@ class CommandExecutor {
 class WebRequestCommand {
   var _next;
   var _queue;
+  var highPriority as Boolean;
   private var _path;
   private var _storageKey;
   private var _callback;
 
-  function initialize(path as String, storageKey as String, callback) {
+  function initialize(
+    path as String,
+    storageKey as String,
+    callback,
+    highPriority as Boolean
+  ) {
     _path = path;
     _storageKey = storageKey;
     _callback = callback;
+    self.highPriority = highPriority;
   }
 
   function start() {

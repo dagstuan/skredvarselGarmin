@@ -49,8 +49,7 @@ function getDetailedWarningsPathForRegion(
 
 function loadDetailedWarningsForRegion(
   regionId as String?,
-  callback as WebRequestDelegateCallback,
-  useQueue as Boolean
+  callback as WebRequestDelegateCallback
 ) {
   if ($.Debug) {
     $.log(Lang.format("Loading detailed forecast for $1$", [regionId]));
@@ -71,5 +70,5 @@ function loadDetailedWarningsForRegion(
   );
   var storageKey = $.getDetailedWarningsCacheKeyForRegion(regionId);
 
-  $.makeApiRequest(path, storageKey, callback, useQueue);
+  $.makeApiRequest(path, storageKey, callback, $.API_REQUEST_HIGH_PRIORITY);
 }

@@ -51,11 +51,7 @@ class DetailedForecastViewPageLoopDelegate extends DetailedForecastViewDelegate 
       }
 
       _view.setIsLoading(true);
-      $.loadDetailedWarningsForRegion(
-        settings[:regionId],
-        method(:onReceive),
-        true
-      );
+      $.loadDetailedWarningsForRegion(settings[:regionId], method(:onReceive));
     }
   }
 

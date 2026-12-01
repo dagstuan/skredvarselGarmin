@@ -60,7 +60,12 @@ public function loadSimpleForecastForRegion(
   var path = $.getSimpleWarningsPathForRegion(regionId, language, start, end);
   var storageKey = $.getSimpleForecastCacheKeyForRegion(regionId);
 
-  $.makeApiRequest(path, storageKey, callback, useQueue);
+  $.makeApiRequest(
+    path,
+    storageKey,
+    callback,
+    useQueue ? $.API_REQUEST_QUEUED : $.API_REQUEST_DIRECT
+  );
 }
 
 (:background)
@@ -126,6 +131,6 @@ public function loadSimpleForecastForLocation(
     ),
     $.LOCATION_SIMPLE_FORECAST_KEY,
     callback,
-    useQueue
+    useQueue ? $.API_REQUEST_QUEUED : $.API_REQUEST_DIRECT
   );
 }

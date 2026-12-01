@@ -389,7 +389,7 @@ public class DetailedForecastElements {
     }
   }
 
-  public function draw(dc as Gfx.Dc, y0 as Numeric) {
+  public function draw(dc as Gfx.Dc, y0 as Numeric, prepareOffscreen as Boolean) {
     if ($.DrawOutlines) {
       $.drawOutline(dc, _x0, y0, _areaWidth, _areaHeight);
     }
@@ -410,7 +410,11 @@ public class DetailedForecastElements {
       }
     }
 
-    if (_idleTicks >= IDLE_TICKS_BEFORE_BUILDING && _numElements > 1) {
+    if (
+      prepareOffscreen &&
+      _idleTicks >= IDLE_TICKS_BEFORE_BUILDING &&
+      _numElements > 1
+    ) {
       buildNearestPage(dc);
     }
   }
