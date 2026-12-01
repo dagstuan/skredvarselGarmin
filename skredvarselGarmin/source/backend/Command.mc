@@ -14,8 +14,8 @@ class CommandExecutor {
     _tail = null;
   }
 
-  function addCommand(path, storageKey, callback) {
-    var command = new WebRequestCommand(path, storageKey, callback);
+  function addCommand(path, storageKey, callback, isDetailed as Boolean) {
+    var command = new WebRequestCommand(path, storageKey, callback, isDetailed);
 
     command._queue = self;
 
@@ -24,6 +24,18 @@ class CommandExecutor {
       _tail = command;
 
       command.start();
+    } else if (isDetailed) {
+      // Let the active request finish, then fetch the selected forecasts
+      // before resuming the queued forecast list refreshes.
+      var previous = _head;
+      while (previous._next != null && previous._next.isDetailed) {
+        previous = previous._next;
+      }
+      command._next = previous._next;
+      previous._next = command;
+      if (command._next == null) {
+        _tail = command;
+      }
     } else {
       _tail._next = command;
       _tail = command;
@@ -48,14 +60,21 @@ class CommandExecutor {
 class WebRequestCommand {
   var _next;
   var _queue;
+  var isDetailed as Boolean;
   private var _path;
   private var _storageKey;
   private var _callback;
 
-  function initialize(path as String, storageKey as String, callback) {
+  function initialize(
+    path as String,
+    storageKey as String,
+    callback,
+    isDetailed as Boolean
+  ) {
     _path = path;
     _storageKey = storageKey;
     _callback = callback;
+    self.isDetailed = isDetailed;
   }
 
   function start() {

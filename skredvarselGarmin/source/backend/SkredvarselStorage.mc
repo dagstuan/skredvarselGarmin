@@ -19,7 +19,7 @@ function getDetailedWarningsCacheKeyForRegion(regionId as String) {
   return $.DETAILED_FORECAST_KEY_PREFIX + regionId;
 }
 
-(:background,:noLimitedBackgroundMemory)
+(:background)
 function isDetailedWarningsCacheKey(storageKey as String) as Boolean {
   return storageKey.find($.DETAILED_FORECAST_KEY_PREFIX) == 0;
 }

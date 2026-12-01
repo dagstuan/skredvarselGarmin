@@ -52,7 +52,12 @@ function makeApiRequest(
     if ($.commandQueue == null) {
       $.commandQueue = new CommandExecutor();
     }
-    $.commandQueue.addCommand(path, storageKey, callback);
+    $.commandQueue.addCommand(
+      path,
+      storageKey,
+      callback,
+      $.isDetailedWarningsCacheKey(storageKey)
+    );
   } else {
     var delegate = new WebRequestDelegate(path, storageKey, callback);
     delegate.makeRequest();

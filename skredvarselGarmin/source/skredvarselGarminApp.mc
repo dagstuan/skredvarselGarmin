@@ -248,7 +248,7 @@ class skredvarselGarminApp extends Application.AppBase {
     if (menu != null) {
       menu.refreshLocationForecast();
     } else {
-      $.loadSimpleForecastForLocation(method(:onReceive), false);
+      $.loadSimpleForecastForLocation(method(:onReceive), true);
     }
   }
 

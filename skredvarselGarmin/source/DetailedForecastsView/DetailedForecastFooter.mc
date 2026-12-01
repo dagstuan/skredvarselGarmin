@@ -39,12 +39,6 @@ public class DetailedForecastFooter {
     _isLoading = settings[:isLoading];
   }
 
-  public function onTick() {
-    if (_loadingSpinner != null) {
-      _loadingSpinner.onTick();
-    }
-  }
-
   public function draw(dc as Gfx.Dc, y0 as Numeric) {
     if (_isLoading) {
       if (_loadingSpinner == null) {
