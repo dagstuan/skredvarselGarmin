@@ -28,6 +28,8 @@ class GlanceView extends Ui.GlanceView {
 
   (:useBufferedBitmapOnGlance)
   private var _bufferedBitmap as Gfx.BufferedBitmap?;
+  (:useBufferedBitmapOnGlance)
+  private var _bufferFailed as Lang.Boolean = false;
 
   private var _width as Lang.Number?;
   private var _height as Lang.Number?;
@@ -75,17 +77,26 @@ class GlanceView extends Ui.GlanceView {
 
   (:useBufferedBitmapOnGlance)
   function drawTimelineBuffered(dc as Gfx.Dc) {
-    if (_bufferedBitmap == null) {
-      _bufferedBitmap = $.newBufferedBitmap({
-        :width => _width,
-        :height => _height,
-      });
-      var bufferedDc = _bufferedBitmap.getDc();
-
-      drawTimeline(bufferedDc);
+    if (_bufferedBitmap == null && !_bufferFailed) {
+      // The glance has little memory and some watches fail to allocate
+      // the bitmap. Draw directly instead of crashing.
+      try {
+        _bufferedBitmap = $.newBufferedBitmap({
+          :width => _width,
+          :height => _height,
+        });
+        drawTimeline(_bufferedBitmap.getDc());
+      } catch (e) {
+        _bufferedBitmap = null;
+        _bufferFailed = true;
+      }
     }
 
-    dc.drawBitmap(0, 0, _bufferedBitmap);
+    if (_bufferedBitmap != null) {
+      dc.drawBitmap(0, 0, _bufferedBitmap);
+    } else {
+      drawTimeline(dc);
+    }
   }
 
   function drawTimeline(dc as Gfx.Dc) {
