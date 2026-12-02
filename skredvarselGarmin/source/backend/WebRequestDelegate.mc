@@ -104,8 +104,8 @@ class WebRequestDelegate {
   // the forecast twice.
   (:noLimitedBackgroundMemory)
   private function storeTexts(
-    data as WebRequestCallbackData
-  ) as WebRequestCallbackData {
+    data as WebRequestDelegateCallbackData
+  ) as WebRequestDelegateCallbackData {
     if (data instanceof Array && $.isDetailedWarningsCacheKey(_storageKey)) {
       // Passed on directly, so the texts are freed before the forecast is
       // stored.
@@ -120,8 +120,8 @@ class WebRequestDelegate {
   // Limited devices don't fetch the texts.
   (:limitedBackgroundMemory)
   private function storeTexts(
-    data as WebRequestCallbackData
-  ) as WebRequestCallbackData {
+    data as WebRequestDelegateCallbackData
+  ) as WebRequestDelegateCallbackData {
     return data;
   }
 
