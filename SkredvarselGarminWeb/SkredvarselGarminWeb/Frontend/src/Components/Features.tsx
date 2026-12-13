@@ -7,6 +7,8 @@ import glanceImage from "../assets/glance.png?format=webp&quality=60&as=meta:wid
 import timelinesImage from "../assets/timelines.png?format=webp&quality=60&as=meta:width;height;src&imagetools";
 import mainTextImage from "../assets/maintext.png?format=webp&quality=60&as=meta:width;height;src&imagetools";
 import problemsImage from "../assets/problems.png?format=webp&quality=60&as=meta:width;height;src&imagetools";
+import mountainWeatherImage from "../assets/mountain-weather.png?format=webp&quality=60&as=meta:width;height;src&imagetools";
+import snowpackHistoryImage from "../assets/snowpack-history.png?format=webp&quality=60&as=meta:width;height;src&imagetools";
 import offlineImage from "../assets/offline.jpg?w=800&format=webp&as=meta:width;height;src&imagetools";
 import swedishAreasImage from "../assets/swedish_areas.png?w=800&format=webp&as=meta:width;height;src&imagetools";
 import datafield2ProblemsImage from "../assets/datafield_2_problems.png?w=800&format=webp&as=meta:width;height;src&imagetools";
@@ -59,6 +61,20 @@ export const Features = () => {
           imgHeight={problemsImage.height}
           heading={t(($) => $.features.avalancheProblems.heading)}
           text={t(($) => $.features.avalancheProblems.text)}
+        />
+        <Feature
+          imgUrl={mountainWeatherImage.src}
+          imgWidth={mountainWeatherImage.width}
+          imgHeight={mountainWeatherImage.height}
+          heading={t(($) => $.features.mountainWeather.heading)}
+          text={t(($) => $.features.mountainWeather.text)}
+        />
+        <Feature
+          imgUrl={snowpackHistoryImage.src}
+          imgWidth={snowpackHistoryImage.width}
+          imgHeight={snowpackHistoryImage.height}
+          heading={t(($) => $.features.snowpackHistory.heading)}
+          text={t(($) => $.features.snowpackHistory.text)}
         />
       </div>
 

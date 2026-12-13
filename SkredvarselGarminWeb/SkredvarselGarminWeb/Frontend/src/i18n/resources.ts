@@ -83,6 +83,14 @@ const no = {
       heading: "Skredproblemer",
       text: "Se alle meldte skredproblemer for dagen.",
     },
+    mountainWeather: {
+      heading: "Fjellvær",
+      text: "Les om vind, nedbør og temperatur i fjellet i det detaljerte skredvarselet.",
+    },
+    snowpackHistory: {
+      heading: "Snødekkehistorikk",
+      text: "Se hvordan snødekket har utviklet seg, rett på klokka.",
+    },
     offline: {
       alt: "Skredvarsel for Garmin",
       heading: "Tilgjengelig uten tilkobling",
@@ -269,6 +277,14 @@ const en = {
       heading: "Avalanche problems",
       text: "See every reported avalanche problem for the day.",
     },
+    mountainWeather: {
+      heading: "Mountain weather",
+      text: "Read about wind, precipitation and temperatures in the mountains in the detailed avalanche forecast.",
+    },
+    snowpackHistory: {
+      heading: "Snowpack history",
+      text: "See how the snowpack has changed, right on your watch.",
+    },
     offline: {
       alt: "Skredvarsel for Garmin",
       heading: "Available offline",
@@ -453,6 +469,14 @@ const sv = {
     avalancheProblems: {
       heading: "Lavinproblem",
       text: "Se alla rapporterade lavinproblem för dagen.",
+    },
+    mountainWeather: {
+      heading: "Fjällväder",
+      text: "Läs om vind, nederbörd och temperatur i fjällen i den detaljerade lavinprognosen.",
+    },
+    snowpackHistory: {
+      heading: "Snötäckets historik",
+      text: "Se hur snötäcket har förändrats, direkt på klockan.",
     },
     offline: {
       alt: "Skredvarsel for Garmin",
