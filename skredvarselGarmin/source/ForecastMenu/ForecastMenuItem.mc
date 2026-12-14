@@ -49,6 +49,7 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
   // Set at launch: the fetch starts after the list's first frame (see
   // ForecastMenu.onFirstFrame).
   private var _isFetchPending as Boolean = false;
+  private var _refreshPending as Boolean = false;
 
   public function initialize(settings as ForecastMenuItemSettings) {
     if (settings[:regionId] == null && settings[:isLocationForecast] == null) {
@@ -260,7 +261,12 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
     responseCode as Number,
     data as WebRequestDelegateCallbackData
   ) as Void {
+    var wasRefresh = _refreshPending;
+    _refreshPending = false;
     if (responseCode != 200 || data == null) {
+      if (wasRefresh) {
+        _menu.onRefreshDone();
+      }
       return;
     }
 
@@ -275,10 +281,14 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
       _bufferedBitmap = null;
     }
     _menu.onItemUpdated(self, changed);
+    if (wasRefresh) {
+      _menu.onRefreshDone();
+    }
   }
 
   // Fetches the forecast again, from the list's "Oppdater varsler".
   public function refresh() as Void {
+    _refreshPending = true;
     fetch();
   }
 

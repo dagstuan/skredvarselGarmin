@@ -19,6 +19,8 @@ public class ForecastMenu extends Ui.CustomMenu {
 
   private var _existingRegionIds as Array<String> = new [0];
   private var _items as Array<ForecastMenuItem> = [];
+  private var _pendingRefreshes as Number = 0;
+  private var _refreshView as LoadingView?;
 
   private var _titleBitmap as Gfx.BufferedBitmap?;
   // The danger level icon in the title, from the favorite region's forecast.
@@ -237,6 +239,9 @@ public class ForecastMenu extends Ui.CustomMenu {
   // detailed forecasts fetched before now count as stale (see
   // refreshRequestedAt).
   public function refresh() as Void {
+    if (_pendingRefreshes > 0) {
+      return;
+    }
     $.refreshRequestedAt = Time.now().value();
     for (var i = 0; ; i++) {
       var item = getItem(i);
@@ -244,15 +249,35 @@ public class ForecastMenu extends Ui.CustomMenu {
         break;
       }
       if (item instanceof ForecastMenuItem) {
+        _pendingRefreshes++;
         item.refresh();
       }
     }
-    if (Ui has :showToast) {
-      Ui.showToast(
-        $.getOrLoadResourceString("Oppdaterer...", :Refreshing),
-        null
+    if (_pendingRefreshes > 0) {
+      _refreshView = new LoadingView(
+        $.getOrLoadResourceString("Oppdaterer...", :Refreshing)
       );
+      Ui.pushView(_refreshView, new LoadingViewDelegate(self), Ui.SLIDE_BLINK);
     }
+  }
+
+  // Called by an item when its refresh has answered, successfully or not.
+  // Closes the progress view once every item has answered.
+  public function onRefreshDone() as Void {
+    if (_pendingRefreshes <= 0) {
+      return;
+    }
+    _pendingRefreshes--;
+    if (_pendingRefreshes == 0 && _refreshView != null) {
+      _refreshView = null;
+      Ui.popView(Ui.SLIDE_BLINK);
+    }
+  }
+
+  // The user backed out of the progress view; stop waiting for answers.
+  public function onRefreshCancelled() as Void {
+    _pendingRefreshes = 0;
+    _refreshView = null;
   }
 
   function drawTitle(dc as Gfx.Dc) {

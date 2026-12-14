@@ -45,8 +45,8 @@ class SetupSubscriptionView extends Ui.View {
   function onShow() {
     if (_firstShow) {
       _firstShow = false;
-      _loadingView = new LoadingView();
-      Ui.pushView(_loadingView, new LoadingViewDelegate(), Ui.SLIDE_BLINK);
+      _loadingView = new LoadingView(null);
+      Ui.pushView(_loadingView, new LoadingViewDelegate(null), Ui.SLIDE_BLINK);
       $.setupSubscription(method(:onReceive));
     }
   }

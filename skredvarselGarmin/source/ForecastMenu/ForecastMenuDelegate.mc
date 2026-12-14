@@ -37,8 +37,8 @@ public class ForecastMenuDelegate extends Ui.Menu2InputDelegate {
         ) {
           // Data is very stale or non-existent, show loading.
 
-          _loadingView = new LoadingView();
-          Ui.pushView(_loadingView, new LoadingViewDelegate(), Ui.SLIDE_BLINK);
+          _loadingView = new LoadingView(null);
+          Ui.pushView(_loadingView, new LoadingViewDelegate(null), Ui.SLIDE_BLINK);
 
           $.loadDetailedWarningsForRegion(_regionId, method(:onReceive));
         } else {
