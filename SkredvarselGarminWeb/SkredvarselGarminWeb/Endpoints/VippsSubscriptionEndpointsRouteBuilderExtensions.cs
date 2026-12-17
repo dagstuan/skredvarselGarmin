@@ -240,6 +240,10 @@ public static class VippsSubscriptionEndpointsRouteBuilderExtensions
                                         logger.LogError(e, "Failed to stop old agreements for user {userId}.", existingUser.Id);
                                         _ = Task.Run(notificationService.NotifyActivationFailed);
                                     }
+
+                                    // Keep the existing user's id, which may differ from the Vipps sub if the
+                                    // user was found by email.
+                                    userId = existingUser.Id;
                                 }
 
                                 agreement.SetUserId(userId);

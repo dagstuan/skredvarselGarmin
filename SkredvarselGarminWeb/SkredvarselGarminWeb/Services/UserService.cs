@@ -36,7 +36,9 @@ public class UserService(
         var name = user.Claims.GetClaimValueOrNull("name");
         var email = user.Claims.GetClaimValue("email");
 
-        var dbUser = dbContext.GetUserByEmailOrNull(email);
+        // Look up by id first: the email from the identity provider may have changed since the user was
+        // created, and the user may already be tracked by the context (e.g. in the Vipps subscribe callback).
+        var dbUser = dbContext.Users.Find(id) ?? dbContext.GetUserByEmailOrNull(email);
         if (dbUser == null)
         {
             dbUser = new User
