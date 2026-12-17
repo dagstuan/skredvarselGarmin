@@ -278,6 +278,27 @@ public class VippsAgreementService(
         dbContext.SaveChanges();
     }
 
+    /// <summary>
+    /// Stops the agreement in Vipps only, without touching the database. Safe to call repeatedly, and throws
+    /// if Vipps refuses, so it can be retried by Hangfire.
+    /// </summary>
+    public async Task StopAgreementInVippsIfNotStopped(string agreementId)
+    {
+        var vippsAgreement = await vippsApiClient.GetAgreement(agreementId);
+
+        if (vippsAgreement.Status is VippsAgreementStatus.Stopped or VippsAgreementStatus.Expired)
+        {
+            return;
+        }
+
+        var success = await StopAgreementInVipps(agreementId);
+
+        if (!success)
+        {
+            throw new Exception($"Failed to stop agreement {agreementId} in Vipps.");
+        }
+    }
+
     public async Task DeactivateAgreement(string agreementId)
     {
         using var transaction = dbContext.Database.BeginTransaction();
