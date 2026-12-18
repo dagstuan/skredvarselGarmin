@@ -808,4 +808,57 @@ public class SubscriptionServiceTests
         var updatedAgreementInDb = _dbContext.Agreements.Single(a => a.Id == agreement.Id);
         updatedAgreementInDb.NextChargeId.Should().BeNull();
     }
+
+    [Theory]
+    [InlineData(VippsAgreementStatus.Stopped)]
+    [InlineData(VippsAgreementStatus.Expired)]
+    public async Task StopAgreementInVippsIfNotStopped_should_not_patch_when_already_stopped(VippsAgreementStatus status)
+    {
+        var vippsAgreement = _fixture.Build<VippsAgreement>().With(a => a.Status, status).Create();
+        _vippsApiClient.GetAgreement("agr_1").Returns(vippsAgreement);
+
+        await _subscriptionService.StopAgreementInVippsIfNotStopped("agr_1");
+
+        await _vippsApiClient.DidNotReceiveWithAnyArgs().PatchAgreement(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task StopAgreementInVippsIfNotStopped_should_patch_active_agreement_without_touching_db()
+    {
+        var agreement = _fixture.Build<Agreement>()
+            .With(a => a.Id, "agr_1")
+            .With(a => a.Status, AgreementStatus.ACTIVE)
+            .Without(a => a.User)
+            .Create();
+        _dbContext.Add(agreement);
+        _dbContext.SaveChanges();
+
+        var vippsAgreement = _fixture.Build<VippsAgreement>().With(a => a.Status, VippsAgreementStatus.Active).Create();
+        _vippsApiClient.GetAgreement("agr_1").Returns(vippsAgreement);
+        var successResponse = Substitute.For<IApiResponse>();
+        successResponse.IsSuccessStatusCode.Returns(true);
+        _vippsApiClient.PatchAgreement("agr_1", Arg.Any<VippsPatchAgreementRequest>(), Arg.Any<Guid>()).Returns(successResponse);
+
+        await _subscriptionService.StopAgreementInVippsIfNotStopped("agr_1");
+
+        await _vippsApiClient.Received(1).PatchAgreement(
+            "agr_1",
+            Arg.Is<VippsPatchAgreementRequest>(r => r.Status == VippsPatchAgreementStatus.Stopped),
+            Arg.Any<Guid>());
+        _dbContext.Agreements.Single(a => a.Id == "agr_1").Status.Should().Be(AgreementStatus.ACTIVE);
+    }
+
+    [Fact]
+    public async Task StopAgreementInVippsIfNotStopped_should_throw_when_vipps_fails_so_hangfire_retries()
+    {
+        var vippsAgreement = _fixture.Build<VippsAgreement>().With(a => a.Status, VippsAgreementStatus.Active).Create();
+        _vippsApiClient.GetAgreement("agr_1").Returns(vippsAgreement);
+        var failedResponse = Substitute.For<IApiResponse>();
+        failedResponse.IsSuccessStatusCode.Returns(false);
+        _vippsApiClient.PatchAgreement("agr_1", Arg.Any<VippsPatchAgreementRequest>(), Arg.Any<Guid>()).Returns(failedResponse);
+
+        var act = () => _subscriptionService.StopAgreementInVippsIfNotStopped("agr_1");
+
+        await act.Should().ThrowAsync<Exception>();
+    }
 }

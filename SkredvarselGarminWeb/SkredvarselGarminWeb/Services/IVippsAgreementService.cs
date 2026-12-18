@@ -6,5 +6,6 @@ public interface IVippsAgreementService
     Task DeactivateAgreement(string agreementId);
     Task ReactivateAgreement(string agreementId);
     Task StopAgreement(string agreementId);
+    Task StopAgreementInVippsIfNotStopped(string agreementId);
     Task CreateNextChargeForAgreement(string agreementId);
 }

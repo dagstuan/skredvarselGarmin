@@ -43,21 +43,25 @@ public static class VippsSubscriptionEndpointsRouteBuilderExtensions
         return vippsAgreement;
     }
 
-    private static async Task StopOldAgreementsForUser(
+    /// <summary>
+    /// Marks the user's active agreements as stopped in the database only. They must be stopped in Vipps
+    /// after the transaction has committed, since a Vipps stop cannot be rolled back.
+    /// </summary>
+    private static List<string> StopOldAgreementsForUserInDb(
         Entities.User user,
-        SkredvarselDbContext dbContext,
-        IVippsAgreementService subscriptionService)
+        SkredvarselDbContext dbContext)
     {
         var existingActiveAgreementsForUser = dbContext.Agreements
             .Where(a => a.UserId == user.Id)
             .Where(a => a.Status == AgreementStatus.ACTIVE)
-            .Select(a => a.Id)
             .ToList();
 
         foreach (var existingAgreement in existingActiveAgreementsForUser)
         {
-            await subscriptionService.StopAgreement(existingAgreement);
+            existingAgreement.SetAsStopped();
         }
+
+        return existingActiveAgreementsForUser.Select(a => a.Id).ToList();
     }
 
     private static ClaimsPrincipal GetVippsAgreementPrincipal(string userId, UserInfo userInfo)
@@ -180,6 +184,12 @@ public static class VippsSubscriptionEndpointsRouteBuilderExtensions
             ILoggerFactory loggerFactory) =>
         {
             var logger = loggerFactory.CreateLogger("vipps-subscribe-callback");
+            var redirectUrl = $"{FrontendLanguage.GetPathPrefix(lang)}/account";
+
+            // Side effects outside the database are deferred until the transaction has committed.
+            List<string> oldAgreementsToStopInVipps = [];
+            ClaimsPrincipal? principalToSignIn = null;
+            var activated = false;
 
             using var transaction = dbContext.Database.BeginTransaction();
 
@@ -231,22 +241,17 @@ public static class VippsSubscriptionEndpointsRouteBuilderExtensions
                                         ? dbContext.GetFormerSubscriberExtraMonths()
                                         : 0;
 
-                                    try
-                                    {
-                                        await StopOldAgreementsForUser(existingUser, dbContext, subscriptionService);
-                                    }
-                                    catch (Exception e)
-                                    {
-                                        logger.LogError(e, "Failed to stop old agreements for user {userId}.", existingUser.Id);
-                                        _ = Task.Run(notificationService.NotifyActivationFailed);
-                                    }
+                                    oldAgreementsToStopInVipps = StopOldAgreementsForUserInDb(existingUser, dbContext);
+
+                                    // Keep the existing user's id, which may differ from the Vipps sub if the
+                                    // user was found by email.
+                                    userId = existingUser.Id;
                                 }
 
                                 agreement.SetUserId(userId);
 
-                                var principal = GetVippsAgreementPrincipal(userId, userInfo);
-                                await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
-                                userService.RegisterLogin(principal);
+                                principalToSignIn = GetVippsAgreementPrincipal(userId, userInfo);
+                                userService.RegisterLogin(principalToSignIn);
                             }
                         }
 
@@ -270,8 +275,6 @@ public static class VippsSubscriptionEndpointsRouteBuilderExtensions
                             }
                         }
 
-                        _ = Task.Run(notificationService.NotifyUserSubscribed);
-
                         agreement.SetAsActive();
                         agreement.RemoveCallbackIdAndWatchKey();
 
@@ -289,11 +292,17 @@ public static class VippsSubscriptionEndpointsRouteBuilderExtensions
                             logger.LogError(e, "Failed to update agreement charges for agreement {agreementId}. Retrying via Hangfire.", agreement.Id);
                             backgroundJobClient.Enqueue(() => subscriptionService.UpdateAgreementCharges(agreement.Id));
                         }
+
+                        activated = true;
                     }
                     catch (Exception e)
                     {
-                        logger.LogError(e, "Failed to activate agreement {agreementId}.", agreement.Id);
+                        // Roll back everything so the database is left as it was and the callback can be retried.
+                        // Old agreements have not been touched in Vipps yet, so the user keeps their subscription.
+                        logger.LogError(e, "Failed to activate agreement {agreementId}. Rolling back.", agreement.Id);
+                        transaction.Rollback();
                         _ = Task.Run(notificationService.NotifyActivationFailed);
+                        return Results.Redirect(redirectUrl);
                     }
                 }
                 else if (vippsAgreement.Status == VippsAgreementStatus.Pending)
@@ -307,7 +316,30 @@ public static class VippsSubscriptionEndpointsRouteBuilderExtensions
 
             transaction.Commit();
 
-            return Results.Redirect($"{FrontendLanguage.GetPathPrefix(lang)}/account");
+            if (principalToSignIn != null)
+            {
+                await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principalToSignIn);
+            }
+
+            foreach (var oldAgreementId in oldAgreementsToStopInVipps)
+            {
+                try
+                {
+                    await subscriptionService.StopAgreementInVippsIfNotStopped(oldAgreementId);
+                }
+                catch (Exception e)
+                {
+                    logger.LogError(e, "Failed to stop old agreement {agreementId} in Vipps. Retrying via Hangfire.", oldAgreementId);
+                    backgroundJobClient.Enqueue(() => subscriptionService.StopAgreementInVippsIfNotStopped(oldAgreementId));
+                }
+            }
+
+            if (activated)
+            {
+                _ = Task.Run(notificationService.NotifyUserSubscribed);
+            }
+
+            return Results.Redirect(redirectUrl);
         }).AllowAnonymous();
 
         app.MapDelete("/api/vippsAgreement", async (
