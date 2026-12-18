@@ -1,12 +1,10 @@
-using System.Reflection;
-
 using Refit;
 
 namespace SkredvarselGarminWeb.VarsomApi;
 
 public class DateOnlyUrlParameterFormatter : DefaultUrlParameterFormatter
 {
-    public override string? Format(object? parameterValue, ICustomAttributeProvider attributeProvider, Type type)
+    public override string? Format(object? parameterValue, IParameterAttributeProvider attributeProvider, Type type)
     {
         if (typeof(DateOnly?).IsAssignableFrom(type) && parameterValue != null)
         {
