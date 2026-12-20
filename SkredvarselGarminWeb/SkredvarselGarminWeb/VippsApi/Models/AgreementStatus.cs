@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace SkredvarselGarminWeb.VippsApi.Models;
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
+[JsonConverter(typeof(JsonStringEnumConverter<AgreementStatus>))]
 public enum AgreementStatus
 {
     [EnumMember(Value = "ACTIVE")]
