@@ -1,7 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
-
 using Polly;
 using Polly.Extensions.Http;
 using Polly.Timeout;
@@ -18,26 +14,10 @@ namespace SkredvarselGarminWeb.Configuration;
 
 public static class RefitConfiguration
 {
-    // Refit 18 no longer builds JSON type metadata by reflection, so every client needs
-    // serializer options with a TypeInfoResolver. These mirror Refit 16's defaults.
-    private static SystemTextJsonContentSerializer CreateContentSerializer() =>
-        new(new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            NumberHandling = JsonNumberHandling.AllowReadingFromString,
-            TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
-        });
-
-    private static readonly RefitSettings DefaultRefitSettings = new()
-    {
-        ContentSerializer = CreateContentSerializer()
-    };
-
-    private static readonly RefitSettings LavinprognoserRefitSettings = new()
-    {
-        ContentSerializer = CreateContentSerializer()
-    };
+    // Refit 18 does not use reflection-based JSON, so each client gets a source-generated
+    // JsonSerializerContext listing its request and response types.
+    private static readonly RefitSettings LavinprognoserRefitSettings =
+        RefitSettings.ForJsonContext(LavinprognoserJsonContext.Default);
 
     public static void AddRefitClients(this IServiceCollection serviceCollection, VippsOptions vippsOptions)
     {
@@ -56,7 +36,7 @@ public static class RefitConfiguration
 
         var timeoutPolicy = Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(30));
 
-        serviceCollection.AddRefitGeneratedClient<IVippsApiClient>(DefaultRefitSettings)
+        serviceCollection.AddRefitGeneratedClient<IVippsApiClient>(RefitSettings.ForJsonContext(VippsJsonContext.Default))
             .ConfigureHttpClient(c => c.BaseAddress = new Uri(vippsOptions.BaseUrl))
             .AddPolicyHandler(retryPolicy)
             .AddPolicyHandler(timeoutPolicy)
@@ -64,7 +44,7 @@ public static class RefitConfiguration
 
         var varsomApiSettings = new RefitSettings
         {
-            ContentSerializer = CreateContentSerializer(),
+            ContentSerializer = SystemTextJsonContentSerializer.ForContext(VarsomJsonContext.Default),
             UrlParameterFormatter = new DateOnlyUrlParameterFormatter()
         };
         serviceCollection.AddRefitGeneratedClient<IVarsomApi>(varsomApiSettings)
@@ -94,7 +74,7 @@ public static class RefitConfiguration
 
         serviceCollection.AddTransient<ILavinprognoserApi, LavinprognoserApiClient>();
 
-        serviceCollection.AddRefitGeneratedClient<INtfyApiClient>(DefaultRefitSettings)
+        serviceCollection.AddRefitGeneratedClient<INtfyApiClient>(RefitSettings.ForJsonContext(NtfyJsonContext.Default))
             .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://ntfy.sh/skredvarsel"));
     }
 }
