@@ -44,6 +44,7 @@ fly.toml
 **/.vscode
 **/.vs
 **/node_modules
+**/dist
 .dotnet
 .Microsoft.DotNet.ImageBuilder
 
