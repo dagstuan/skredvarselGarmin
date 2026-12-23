@@ -1,8 +1,8 @@
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import { useUser } from "../../hooks/useUser";
 import { ReactElement } from "react";
 import { Spinner } from "../ui/spinner";
-import { buildLocalizedPath, useCurrentLanguage } from "../../routes";
+import { buildLocalizedPath, useCurrentLanguage } from "../../paths";
 
 type RequireAdminProps = {
   children: ReactElement;

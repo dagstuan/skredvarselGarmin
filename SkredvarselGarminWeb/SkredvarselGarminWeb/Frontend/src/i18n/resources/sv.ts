@@ -4,26 +4,28 @@ export const faqSv = {
   items: {
     installApp: {
       question: "Hur installerar jag appen?",
-      step1Before: "Gå till ",
-      step1LinkLabel: "Connect IQ Store",
-      step1After:
-        ' och ladda ner appen till din klocka. Du kan också behöva installera appen "Connect IQ Store" på din mobiltelefon.',
-      step2LinkLabel: "Köp ett abonnemang på appen",
-      step3:
-        "Starta appen på klockan. Då ska en kod visas som du behöver skriva in.",
-      step4Before: "Gå till ",
-      step4LinkLabel: "Konto",
-      step4After: " och skriv in koden som visas på klockan.",
-      step5: "Tack så mycket!",
+      answer: `
+        <ol>
+          <li>Gå till <ciq>Connect IQ Store</ciq> och ladda ner appen till din klocka. Du kan också behöva installera appen "Connect IQ Store" på din mobiltelefon.</li>
+          <li><subscribe>Köp ett abonnemang på appen</subscribe>.</li>
+          <li>Starta appen på klockan. Då ska en kod visas som du behöver skriva in.</li>
+          <li>Gå till <account>Konto</account> och skriv in koden som visas på klockan.</li>
+          <li>Tack så mycket! 🎉</li>
+        </ol>`,
     },
     detailSymbols: {
       question: "Vad betyder symbolerna i detaljvyn?",
-      intro: "Rött markerar det område som är mest utsatt.",
-      point1: "Väderstreck som är mest utsatta för lavinproblemet.",
-      point2: "Var i fjället lavinproblemet finns.",
-      point3: "Höjder över havet där lavinproblemet förekommer.",
-      point4: "Prognostiserad faranivå för lavinproblemet.",
-      note: "Obs! Det finns alltid lokala variationer, och de röda områdena visar de mest utsatta platserna. Det betyder att lavinproblemet också kan finnas i andra områden, men det förväntas vara mindre utbrett där.",
+      answer: `
+        <problemsHelp>
+          <p>Rött markerar det område som är mest utsatt.</p>
+          <ol>
+            <li>Väderstreck som är mest utsatta för lavinproblemet.</li>
+            <li>Var i fjället lavinproblemet finns.</li>
+            <li>Höjder över havet där lavinproblemet förekommer.</li>
+            <li>Prognostiserad faranivå för lavinproblemet.</li>
+          </ol>
+          <p>Obs! Det finns alltid lokala variationer, och de röda områdena visar de mest utsatta platserna. Det betyder att lavinproblemet också kan finnas i andra områden, men det förväntas vara mindre utbrett där.</p>
+        </problemsHelp>`,
     },
     paymentMethods: {
       question: "Kan jag betala med något annat än Vipps?",
@@ -32,13 +34,10 @@ export const faqSv = {
     },
     compatibleWatches: {
       question: "Vilka klockor fungerar appen på?",
-      introBefore:
-        "Appen fungerar på de flesta nyare Garmin-klockor med färgskärm. En fullständig översikt finns i ",
-      introLinkLabel: "Connect IQ Store",
-      introAfter:
-        ". Om din klocka har stöd för musik är sannolikheten större att appen fungerar, eftersom de klockorna har mer minne.",
-      unsupportedHeading:
-        "Klockor där appen inte fungerar på grund av begränsat minne:",
+      answer: `
+        <p>Appen fungerar på de flesta nyare Garmin-klockor med färgskärm. En fullständig översikt finns i <ciq>Connect IQ Store</ciq>. Om din klocka har stöd för musik är sannolikheten större att appen fungerar, eftersom de klockorna har mer minne.</p>
+        <p>Klockor där appen inte fungerar på grund av begränsat minne:</p>
+        <unsupportedWatches/>`,
     },
     whyNotMyWatch: {
       question: "Varför fungerar den inte på min klocka?",
@@ -52,16 +51,8 @@ export const faqSv = {
     },
     sources: {
       question: "Var kommer varningarna ifrån?",
-      beforeVarsom:
-        "Norska varningar hämtas från den norska lavinvarningstjänsten och ",
-      varsomLinkLabel: "www.varsom.no",
-      betweenLinks: " via deras öppna API som finns ",
-      apiLinkLabel: "här",
-      afterApi: ".",
-      beforeLavinprognoser:
-        "Svenska lavinprognoser hämtas från Naturvårdsverket och ",
-      lavinprognoserLinkLabel: "www.lavinprognoser.se",
-      afterLavinprognoser: ".",
+      answer:
+        "Norska varningar hämtas från den norska lavinvarningstjänsten och <varsom>www.varsom.no</varsom> via deras öppna API som finns <varsomApi>här</varsomApi>. Svenska lavinprognoser hämtas från Naturvårdsverket och <lavinprognoser>www.lavinprognoser.se</lavinprognoser>.",
     },
     updateFrequency: {
       question: "Hur ofta uppdateras varningarna?",
@@ -75,13 +66,9 @@ export const faqSv = {
     },
     beaconInterference: {
       question: "Kan klockan störa en lavinsändare?",
-      paragraph1Before:
-        "Precis som en mobiltelefon kan störa en lavinsändare finns det också en viss möjlighet att en smartklocka kan orsaka störningar. Därför rekommenderas det att stänga av kommunikationen med mobiltelefonen under turen. En ",
-      researchLinkLabel: "forskningsartikel",
-      paragraph1After:
-        " från 2014 rekommenderade att bära klockan på den hand du inte använder för lavinsändaren i sökläge.",
-      paragraph2:
-        'För att stänga av kommunikationen med mobilen under turen kan du på de flesta Garmin-klockor konfigurera ett energiläge ("Power mode") under en aktivitet. Du kan välja ett energiläge för din topptursaktivitet som stänger av mobilkommunikationen. Läs klockans manual för att se hur du gör detta på just din modell.',
+      answer: `
+        <p>Precis som en mobiltelefon kan störa en lavinsändare finns det också en viss möjlighet att en smartklocka kan orsaka störningar. Därför rekommenderas det att stänga av kommunikationen med mobiltelefonen under turen. En <research>forskningsartikel</research> från 2014 rekommenderade att bära klockan på den hand du inte använder för lavinsändaren i sökläge.</p>
+        <p>För att stänga av kommunikationen med mobilen under turen kan du på de flesta Garmin-klockor konfigurera ett energiläge ("Power mode") under en aktivitet. Du kan välja ett energiläge för din topptursaktivitet som stänger av mobilkommunikationen. Läs klockans manual för att se hur du gör detta på just din modell.</p>`,
     },
     whyPaid: {
       question: "Varför är inte appen gratis?",
@@ -90,18 +77,13 @@ export const faqSv = {
     },
     sourceCode: {
       question: "Kan jag se appens källkod?",
-      beforeLink:
-        "Ja. Hela appen, inklusive den här webbplatsen, finns öppet tillgänglig på ",
-      linkLabel: "GitHub",
-      afterLink: ".",
+      answer:
+        "Ja. Hela appen, inklusive den här webbplatsen, finns öppet tillgänglig på <sourceCode>GitHub</sourceCode>.",
     },
     vippsLogin: {
       question: "Varför kan jag inte längre logga in med Vipps?",
-      beforeLink:
-        'Vipps har ändrat sina villkor, och "Logga in med Vipps" är nu en ',
-      linkLabel: "betaltjänst",
-      afterLink:
-        ". Jag tycker att priset Vipps har valt är orimligt högt, och därför har jag ersatt Vipps-inloggning med e-postinloggning. Om du har problem med att logga in får du gärna höra av dig.",
+      answer:
+        'Vipps har ändrat sina villkor, och "Logga in med Vipps" är nu en <vippsPrices>betaltjänst</vippsPrices>. Jag tycker att priset Vipps har valt är orimligt högt, och därför har jag ersatt Vipps-inloggning med e-postinloggning. Om du har problem med att logga in får du gärna höra av dig.',
     },
     bugReport: {
       question: "Jag hittade ett fel!",
@@ -109,11 +91,8 @@ export const faqSv = {
     },
     contact: {
       question: "Jag undrar fortfarande över något. Hur kan jag kontakta dig?",
-      beforeInstagram: "Kontakta mig på ",
-      instagramLabel: "Instagram",
-      betweenLinks: " eller via ",
-      emailLabel: "e-post",
-      afterEmail: " om du fortfarande undrar över något.",
+      answer:
+        "Kontakta mig på <instagram>Instagram</instagram> eller via <email>e-post</email> om du fortfarande undrar över något.",
     },
   },
 } as const;

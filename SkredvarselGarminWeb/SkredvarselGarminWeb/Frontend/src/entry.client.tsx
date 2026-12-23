@@ -1,0 +1,19 @@
+import { startTransition, StrictMode } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { HydratedRouter } from "react-router/dom";
+
+// React Router's default client entry, plus StrictMode and the Facebook fix.
+
+// Facebook's OAuth redirect adds "#_=_" to the URL.
+if (window.location.hash === "#_=_") {
+  history.replaceState(null, "", window.location.href.split("#")[0]);
+}
+
+startTransition(() => {
+  hydrateRoot(
+    document,
+    <StrictMode>
+      <HydratedRouter />
+    </StrictMode>,
+  );
+});

@@ -16,11 +16,11 @@ export const FacebookButton = ({ link, className }: FacebookButtonProps) => {
       href={link}
       className={cn(
         buttonVariants(),
-        "rounded-md bg-brand-facebook-500 text-white hover:bg-brand-facebook-600 active:bg-brand-facebook-600",
+        "h-11 bg-facebook-500 text-white hover:bg-facebook-600",
         className,
       )}
     >
-      <SiFacebook className="h-6 w-6" />
+      <SiFacebook className="size-5" />
       <span>{t(($) => $.buttons.facebook.login)}</span>
     </a>
   );

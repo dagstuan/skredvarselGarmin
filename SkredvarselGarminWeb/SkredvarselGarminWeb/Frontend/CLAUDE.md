@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is the frontend for **Skredvarsel for Garmin** - a subscription-based web application that delivers avalanche warnings (Skredvarsel from Varsom and Lavinprognoser) to Garmin smartwatches. Built as a React SPA with TypeScript, Vite, and React Router v7. The site is available in Norwegian (default), English and Swedish.
+This is the frontend for **Skredvarsel for Garmin** - a subscription-based web application that delivers avalanche warnings (Skredvarsel from Varsom and Lavinprognoser) to Garmin smartwatches. Built with React, TypeScript, Vite and React Router in framework mode: the public pages are prerendered to static HTML, and there is no server rendering at runtime. The design and setup are shared with the sister sites Klokkekart (klokkekart.no) and Værvarsel (vaervarsel.app). The site is available in Norwegian (default), English and Swedish.
 
 **Tech Stack:**
 
 - React 19 + TypeScript + Vite
 - TanStack React Query v5 (state management)
 - Tailwind CSS v4 + Base UI (styling)
-- React Router v7 (routing with lazy loading)
+- React Router v8, framework mode (`@react-router/dev`), `ssr: false` with prerendering
 - i18next + react-i18next (translations)
 - pnpm 12 (package manager)
 
@@ -26,10 +26,10 @@ pnpm install
 # Start dev server (runs on https://localhost:5173)
 pnpm dev
 
-# Build for production
+# Build for production: build/client, with the public pages prerendered
 pnpm build
 
-# Preview production build
+# Preview the production build
 pnpm preview
 
 # Type checking
@@ -49,27 +49,28 @@ pnpm check
 
 ### Routing & Page Structure
 
-**Routing Pattern:** Modals as nested routes
+React Router's framework mode, configured in [react-router.config.ts](react-router.config.ts) with `appDirectory: "src"`:
 
-- Root route renders `<App />` wrapper (Nav + Footer)
-- Child routes render as overlay modals/drawers while keeping FrontPage visible
-- Uses lazy loading for all pages via `lazy: () => import()`
+- [src/root.tsx](src/root.tsx) - the HTML document (`Layout`), the providers, the nav and footer around every page, the `HydrateFallback` and the `ErrorBoundary`
+- [src/routes.ts](src/routes.ts) - the route config. Every language gets the same routes under its prefix. Route modules are shared, so each route has an id with its language (`en-faq`).
+- [src/Pages/](src/Pages/) - the route modules. Each has a default export (the component), a `handle` with its route key and a `meta` export (`routeMeta(key)` from [src/meta.ts](src/meta.ts)). The framework code-splits each one.
+- [src/entry.client.tsx](src/entry.client.tsx) - hydrates the document
 
-**Localized routes:** Defined in [src/routes.ts](src/routes.ts) and registered in [src/main.tsx](src/main.tsx).
+**Localized paths:** Defined in [src/paths.ts](src/paths.ts).
 
 - Norwegian has no prefix, English uses `/en`, Swedish uses `/sv`
 - Each route has a key (`AppRouteKey`) and one path segment in `routeSegments`. The segment is the same in every language; only the prefix differs (e.g. `/faq`, `/en/faq`, `/sv/faq`).
-- `createLanguageRoutes()` in `main.tsx` generates the same routes for each language. Add new routes to `modalRoutes` or `pageRoutes` there, and their segment to `routeSegments`.
-- Every route sets `handle: { routeKey }` so the current route can be resolved with `useCurrentRouteKey()`
+- To add a route, add its module to `modalRoutes` or `pageRoutes` in `routes.ts`, its key and segment in `paths.ts`, and its SEO texts in `i18n/resources/`. Add public pages to `publicRouteKeys` too.
+- Every route module exports `handle: { routeKey }` so the current route can be resolved with `useCurrentRouteKey()`
 - **The URL is the source of truth for the language.** `<LanguageProvider>` picks an i18next instance for the URL's language during render (one cloned instance per language), so there is no global language to keep in sync. Never call `i18n.changeLanguage()`; change the URL instead. There is no stored language preference.
 
-`account`, `subscribe`, `addwatch` and `login` are modals nested under the home route; `faq`, `salesconditions`, `privacy` and `admin` are full pages.
+`account`, `subscribe`, `addwatch` and `login` are modals nested under the home route, shown through the front page's `<Outlet />`; `faq`, `salesconditions`, `privacy` and `admin` are full pages.
 
 The watch apps and the backend build URLs as language prefix + segment, e.g. `/sv/addwatch?watchKey=...`. Don't rename a segment without updating them and adding a redirect.
 
-Old Norwegian paths `/minSide`, `/salgsbetingelser` and `/personvern` redirect to their current routes.
+Old Norwegian paths `/minSide`, `/salgsbetingelser` and `/personvern` redirect to their current routes (`Pages/LegacyRedirect.tsx`). `Pages/NotFound.tsx` catches unknown paths.
 
-**Building links:** Never hardcode paths. Use the helpers from `routes.ts`:
+**Building links:** Never hardcode paths. Use the helpers from `paths.ts`:
 
 ```typescript
 const pathFor = usePathForCurrentLanguage();
@@ -90,9 +91,16 @@ const { isClosing, onClose } = useNavigateOnClose("home") // takes a route key
 
 The `isClosing` flag triggers the close animation before navigation.
 
+### Prerendering
+
+- `pnpm build` prerenders the public pages (`publicRouteKeys` in `paths.ts`) in every language to `build/client/<path>/index.html`, and `/sitemap.xml`. Every other path gets the app shell, `__spa-fallback.html`.
+- The backend (`Program.cs`, `Helpers/PrerenderedPages.cs`) serves the prerendered file for a page path, and falls back to the app shell. `pnpm preview` serves the build the same way.
+- The browser hydrates the prerendered HTML, so the first render must match it: no `window`, `document` or `localStorage` during render, and nothing that depends on the user or the `#hash`. Use an effect for those.
+- `meta.ts` and the sitemap use `siteOrigin` from [src/site.ts](src/site.ts), also when the site is served from another host.
+
 ### Translations (i18n)
 
-- Setup in [src/i18n/index.ts](src/i18n/index.ts), strings in [src/i18n/resources.ts](src/i18n/resources.ts). Long page content (FAQ, privacy, sales conditions, SEO) lives in [src/i18n/resources/](src/i18n/resources/).
+- Setup in [src/i18n/index.ts](src/i18n/index.ts), strings in [src/i18n/resources.ts](src/i18n/resources.ts). Long page content (front page, FAQ, privacy, sales conditions, SEO) lives in [src/i18n/resources/](src/i18n/resources/).
 - Norwegian (`no`) is the reference language. `en` and `sv` are typed with `satisfies TranslationSchema<typeof no>`, so a missing or extra key is a type error. Add new keys to all three languages.
 - Use the selector syntax (typed via [src/i18n.d.ts](src/i18n.d.ts)):
 
@@ -103,7 +111,8 @@ t(($) => $.account.subscription.renewsOn, { date: formattedDate });
 ```
 
 - Format dates and numbers with `Intl` and `intlLocales[language]` from `i18n/resources.ts`, not fixed patterns.
-- Page title, all SEO, Open Graph and Twitter meta tags, canonical and `hreflang` links are rendered by the `<RouteMetadata />` component, using React 19's support for `<title>`, `<meta>` and `<link>` in components. Don't add per-page tags to `index.html`; React can't replace them, so they would show up twice.
+- The FAQ answers are single strings with tags for links, lists and pictures, e.g. `<ciq>Connect IQ Store</ciq>`. `Components/Faq/FaqAnswer.tsx` maps the tags to components with `<Trans>`.
+- Page title, SEO, Open Graph and Twitter meta tags, canonical and `hreflang` links come from each route module's `meta` export (`routeMeta` in `meta.ts`), rendered by `<Meta />` in `root.tsx`.
 - Don't show error text from the backend directly; it isn't translated. Map status codes to translated strings instead (see `isWatchNotFoundError` in `useWatches.ts`).
 
 ### State Management
@@ -180,11 +189,11 @@ API calls are abstracted into custom hooks:
 - `useSubscription()`, `useStopVippsAgreement()`, `useReactivateVippsAgreement()` - Manage subscriptions
 - `useEmailLogin()` - Handle email auth flow with local state
 - `useAdminData()` - Admin statistics
-- `useScrollToTopOnNavigate()` - Auto-scroll on route change
+- `useScrollToTopOnNavigate()` - Scrolls to the top, or to the `#hash`, on route change
 - `useNavigateOnClose()` - Navigate when modal/drawer closes (with animation delay)
 - `useNavigateToAccountIfLoggedIn()` - Redirect if already logged in
 
-Route and language hooks (`useCurrentLanguage()`, `useCurrentRouteKey()`, `usePathForCurrentLanguage()`) live in `src/routes.ts`.
+Route and language hooks (`useCurrentLanguage()`, `useCurrentRouteKey()`, `usePathForCurrentLanguage()`) live in `src/paths.ts`.
 
 ### Component Organization
 
@@ -197,26 +206,35 @@ src/
 │   ├── Admin/               # Admin panel
 │   ├── Buttons/             # Login and payment buttons (Google, Facebook, Vipps, Stripe)
 │   ├── EmailLoginForm/      # Email authentication
+│   ├── Faq/                 # The FAQ list, on the FAQ page and the front page
+│   ├── FrontPage/           # The front page's sections
 │   ├── Icons/               # SVG icon components
 │   ├── LoginModal/          # Login modal
 │   ├── ui/                  # Base UI components (shadcn-style)
 │   └── [Other components]   # Pages and shared components (Nav, Footer, LanguageSwitcher, ...)
-├── Pages/                   # Route loaders (lazy imports)
+├── Pages/                   # Route modules (component, handle, meta)
+├── assets/photos/           # Background photos (PhotoBackdrop.tsx)
+├── assets/watches/          # Pictures of the app on a watch (WatchPicture.tsx)
 ├── hooks/                   # Custom React hooks
 ├── i18n/                    # i18next setup and translations
 ├── lib/                     # Utility functions (cn, toast)
 ├── api.ts                   # Axios instance
-├── routes.ts                # Localized routes and link helpers
-├── types.ts                 # TypeScript types
-└── main.tsx                 # Entry point + routing
+├── entry.client.tsx         # Hydrates the document
+├── meta.ts                  # Title, meta tags and JSON-LD for the route modules
+├── paths.ts                 # Localized paths and link helpers
+├── queryClient.ts           # The TanStack Query client
+├── root.tsx                 # The document, providers, nav and footer
+├── routes.ts                # The route config
+├── site.ts                  # The canonical origin and the sister sites
+└── types.ts                 # TypeScript types
 ```
 
 **Component Types:**
 
-- **Presentational** - Reusable, data-driven (e.g., `Feature.tsx`)
+- **Presentational** - Reusable, data-driven (e.g., `WatchPicture.tsx`)
 - **Container** - Handle logic, use hooks (e.g., `AccountPage.tsx`)
 - **UI Components** - Base UI wrappers in `ui/` folder (shadcn-style)
-- **Page loaders** in `Pages/` - Simple re-exports for lazy loading
+- **Route modules** in `Pages/` - The page component, `handle` and `meta`
 
 ### Styling
 
@@ -245,12 +263,10 @@ import { cn } from "../lib/utils"
 
 **UI Components (`src/Components/ui/`):**
 
-- `button.tsx` - Button with variants (default, green, blue, outline, ghost)
-- `card.tsx` - Card container components
+- `button.tsx` - Button with variants (default, accent, outline, secondary, ghost, destructive, link)
 - `dialog.tsx` - Modal dialog (Base UI Dialog)
 - `drawer.tsx` - Slide-out drawer (Base UI Dialog)
-- `popover.tsx` - Popover (Base UI Popover), used by `LanguageSwitcher`
-- `heading.tsx` - Typography headings with size variants
+- `popover.tsx` - Popover (Base UI Popover), used by `LanguageSwitcher` and the mobile menu
 - `input.tsx` - Form input (Base UI Input)
 - `label.tsx` - Form label
 - `separator.tsx` - Horizontal/vertical divider
@@ -258,11 +274,16 @@ import { cn } from "../lib/utils"
 - `spinner.tsx` - Loading spinner
 - `toast.tsx` - Toast renderer (Base UI Toast)
 
-**Custom Tailwind Colors** (defined in `src/index.css`):
+**Colors and font** (defined in `src/index.css`, the same as on the sister sites):
 
-- `brand-green` - Green button color (#1F883D)
-- `brand-blue` - Blue button color (#3182CE)
-- `ciq-button` - Connect IQ store button color (#0e334c)
+- Use the semantic tokens (`background`, `foreground`, `card`, `primary`, `accent`, `muted-foreground`, `link`, `destructive`, `success`, `border`, `ring`) where they fit.
+- Palettes: `night` (dark sections and text), `mist` (light backgrounds), `sun` (buy buttons), `rain` (links), `heat`, `leaf`, and the brand colors `vipps` and `facebook`.
+- `bg-night-sky` is the gradient behind the hero and the other dark sections.
+- The font is Manrope, self-hosted with `@fontsource-variable/manrope`.
+
+**Text pages** (FAQ, terms, privacy, admin) use `PageLayout` and `PageSection` from `Components/PageLayout.tsx`.
+
+**The nav** (`Nav.tsx`) floats over the top of the page. Every page must start with a dark band (the hero, or `PageLayout`'s title band) with top padding that makes room for it (`pt-28 sm:pt-33`).
 
 ## Important Conventions
 
@@ -275,7 +296,7 @@ import { cn } from "../lib/utils"
 
 ### Image Optimization
 
-Uses `vite-imagetools` for responsive images:
+Uses `vite-imagetools` for responsive images. Photos and watch pictures go through `Picture.tsx`, which picks between the built formats and widths. Replace a file in `assets/photos/` or `assets/watches/` to change a picture.
 
 ```typescript
 import imageMeta from "./image.jpg?w=400;800&format=webp;jpg&as=meta:width;height;src";
@@ -312,10 +333,13 @@ toast.error(t(($) => $.account.watches.addFailed));
 
 ## Key Files
 
-- [src/main.tsx](src/main.tsx) - Entry point, routing, providers
-- [src/routes.ts](src/routes.ts) - Localized route segments and link helpers
+- [react-router.config.ts](react-router.config.ts) - Framework mode, prerendered paths
+- [src/root.tsx](src/root.tsx) - The document, providers, nav and footer
+- [src/routes.ts](src/routes.ts) - The route config
+- [src/paths.ts](src/paths.ts) - Localized route segments and link helpers
+- [src/meta.ts](src/meta.ts) - Title, meta tags and JSON-LD
+- [src/site.ts](src/site.ts) - The canonical origin and the links to the sister sites
 - [src/i18n/resources.ts](src/i18n/resources.ts) - Translations
-- [src/App.tsx](src/App.tsx) - Root component (Nav + Footer wrapper)
 - [src/api.ts](src/api.ts) - Axios instance
 - [src/types.ts](src/types.ts) - TypeScript type definitions
 - [src/lib/utils.ts](src/lib/utils.ts) - Utility functions (cn for class merging)

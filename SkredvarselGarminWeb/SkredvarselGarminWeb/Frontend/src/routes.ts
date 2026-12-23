@@ -1,142 +1,57 @@
-import { useCallback } from "react";
-import { useLocation, useMatches } from "react-router-dom";
-import { type AppLanguage } from "./i18n/resources";
+import { route, type RouteConfig } from "@react-router/dev/routes";
+import { supportedLanguages } from "./i18n/resources";
+import { languagePrefixes, routeSegments } from "./paths";
 
-export const defaultLanguage: AppLanguage = "no";
+// The route config for React Router's framework mode. Every language has the
+// same routes under its prefix (paths.ts); a route module is shared by the
+// languages, so each route gets an id with its language.
 
-export const appRouteKeys = [
-  "home",
-  "account",
-  "subscribe",
-  "addWatch",
-  "login",
-  "faq",
-  "salesConditions",
-  "privacy",
-  "admin",
-] as const;
+// Modals render on top of the front page, through its <Outlet />.
+const modalRoutes = {
+  account: "Pages/AccountPage.tsx",
+  subscribe: "Pages/BuySubscriptionModalPage.tsx",
+  addWatch: "Pages/AddWatchModalPage.tsx",
+  login: "Pages/LoginModalPage.tsx",
+} as const;
 
-export type AppRouteKey = (typeof appRouteKeys)[number];
+const pageRoutes = {
+  faq: "Pages/FaqPage.tsx",
+  salesConditions: "Pages/SalesConditionsPage.tsx",
+  privacy: "Pages/PrivacyPolicyPage.tsx",
+  admin: "Pages/AdminPage.tsx",
+} as const;
 
-export type AppRouteHandle = {
-  routeKey: AppRouteKey;
-};
+const entries = <T extends object>(object: T) =>
+  Object.entries(object) as [keyof T, string][];
 
-// Path segments are the same in every language; only the prefix differs.
-export const routeSegments: Record<Exclude<AppRouteKey, "home">, string> = {
-  account: "account",
-  subscribe: "subscribe",
-  addWatch: "addwatch",
-  login: "login",
-  faq: "faq",
-  salesConditions: "salesconditions",
-  privacy: "privacy",
-  admin: "admin",
-};
+export default [
+  ...supportedLanguages.flatMap((language) => {
+    const prefix = languagePrefixes[language];
 
-export const languagePrefixes: Record<AppLanguage, string> = {
-  no: "",
-  en: "/en",
-  sv: "/sv",
-};
+    return [
+      route(
+        prefix || "/",
+        "Pages/FrontPage.tsx",
+        { id: `${language}-home` },
+        entries(modalRoutes).map(([routeKey, file]) =>
+          route(routeSegments[routeKey], file, {
+            id: `${language}-${routeKey}`,
+          }),
+        ),
+      ),
+      ...entries(pageRoutes).map(([routeKey, file]) =>
+        route(`${prefix}/${routeSegments[routeKey]}`, file, {
+          id: `${language}-${routeKey}`,
+        }),
+      ),
+    ];
+  }),
 
-type UrlState = {
-  search?: string;
-  hash?: string;
-};
+  // Old Norwegian paths that may still be linked to.
+  ...["minSide", "salgsbetingelser", "personvern"].map((path) =>
+    route(path, "Pages/LegacyRedirect.tsx", { id: `legacy-${path}` }),
+  ),
 
-const normalizeSearch = (search?: string) => {
-  if (!search) {
-    return "";
-  }
-
-  return search.startsWith("?") ? search : `?${search}`;
-};
-
-const normalizeHash = (hash?: string) => {
-  if (!hash) {
-    return "";
-  }
-
-  return hash.startsWith("#") ? hash : `#${hash}`;
-};
-
-export const buildLocalizedPath = (
-  language: AppLanguage,
-  routeKey: AppRouteKey,
-  state?: UrlState,
-) => {
-  const prefix = languagePrefixes[language];
-  const path =
-    routeKey === "home"
-      ? prefix || "/"
-      : `${prefix}/${routeSegments[routeKey]}`;
-
-  return `${path}${normalizeSearch(state?.search)}${normalizeHash(state?.hash)}`;
-};
-
-export const getLanguageFromPathname = (pathname: string): AppLanguage => {
-  if (pathname === "/en" || pathname.startsWith("/en/")) {
-    return "en";
-  }
-
-  if (pathname === "/sv" || pathname.startsWith("/sv/")) {
-    return "sv";
-  }
-
-  return defaultLanguage;
-};
-
-export const useCurrentLanguage = () => {
-  const location = useLocation();
-
-  return getLanguageFromPathname(location.pathname);
-};
-
-export const useCurrentRouteKey = () => {
-  const matches = useMatches();
-
-  for (let index = matches.length - 1; index >= 0; index -= 1) {
-    const handle = matches[index].handle as AppRouteHandle | undefined;
-
-    if (handle?.routeKey) {
-      return handle.routeKey;
-    }
-  }
-
-  return "home" satisfies AppRouteKey;
-};
-
-// Link to a backend endpoint that redirects back to the frontend. The language
-// is passed along so the backend can redirect to the localized route.
-export const buildBackendUrl = (
-  path: string,
-  language: AppLanguage,
-  params: Record<string, string | null | undefined> = {},
-) => {
-  const searchParams = new URLSearchParams();
-
-  for (const [key, value] of Object.entries(params)) {
-    if (value) {
-      searchParams.set(key, value);
-    }
-  }
-
-  if (language !== defaultLanguage) {
-    searchParams.set("lang", language);
-  }
-
-  const search = searchParams.toString();
-
-  return search ? `${path}?${search}` : path;
-};
-
-export const usePathForCurrentLanguage = () => {
-  const language = useCurrentLanguage();
-
-  return useCallback(
-    (routeKey: AppRouteKey, state?: UrlState) =>
-      buildLocalizedPath(language, routeKey, state),
-    [language],
-  );
-};
+  route("sitemap.xml", "Pages/Sitemap.ts"),
+  route("*", "Pages/NotFound.tsx"),
+] satisfies RouteConfig;

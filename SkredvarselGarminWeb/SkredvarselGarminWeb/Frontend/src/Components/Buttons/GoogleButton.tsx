@@ -14,13 +14,9 @@ export const GoogleButton = ({ link, className }: GoogleButtonProps) => {
   return (
     <a
       href={link}
-      className={cn(
-        buttonVariants({ variant: "outline" }),
-        "border-black rounded-md",
-        className,
-      )}
+      className={cn(buttonVariants({ variant: "outline" }), "h-11", className)}
     >
-      <FcGoogle className="h-6 w-6" />
+      <FcGoogle className="size-5" />
       <span>{t(($) => $.buttons.google.login)}</span>
     </a>
   );

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { User } from "../types";
-import { usePathForCurrentLanguage } from "../routes";
+import { usePathForCurrentLanguage, watchKeySearch } from "../paths";
 
 export const useNavigateToAccountIfLoggedIn = (
   user: User | null | undefined,
@@ -13,11 +13,7 @@ export const useNavigateToAccountIfLoggedIn = (
 
   useEffect(() => {
     if (user && !isLoadingUser) {
-      navigate(
-        pathFor("account", {
-          search: watchKey ? `watchKey=${watchKey}` : undefined,
-        }),
-      );
+      navigate(pathFor("account", { search: watchKeySearch(watchKey) }));
     }
   }, [isLoadingUser, navigate, pathFor, user, watchKey]);
 };

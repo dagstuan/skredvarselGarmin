@@ -44,7 +44,8 @@ fly.toml
 **/.vscode
 **/.vs
 **/node_modules
-**/dist
+**/Frontend/build
+**/.react-router
 .dotnet
 .Microsoft.DotNet.ImageBuilder
 

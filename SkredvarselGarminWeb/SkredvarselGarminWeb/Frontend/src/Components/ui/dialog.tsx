@@ -23,6 +23,9 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
+// The pointer-events-auto classes below matter when a dialog opens from inside a
+// vaul drawer: the drawer sets pointer-events: none on the body, which the
+// portaled dialog would inherit and become unclickable.
 function DialogOverlay({
   className,
   ...props
@@ -30,8 +33,11 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
+      // Without this a nested dialog has no backdrop, so the dialog beneath it
+      // stays sharp.
+      forceRender
       className={cn(
-        "data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs fixed inset-0 isolate z-50",
+        "pointer-events-auto data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 bg-night-950/55 duration-150 supports-backdrop-filter:backdrop-blur-sm fixed inset-0 isolate z-50",
         className,
       )}
       {...props}
@@ -52,12 +58,12 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Viewport
         data-slot="dialog-viewport"
-        className="fixed inset-0 z-50 overflow-y-auto flex justify-center items-start py-8 px-4"
+        className="pointer-events-auto fixed inset-0 z-50 overflow-y-auto flex justify-center items-start py-4 px-3 sm:py-12 sm:px-4"
       >
         <DialogPrimitive.Popup
           data-slot="dialog-content"
           className={cn(
-            "bg-background data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-foreground/10 relative grid w-full max-w-lg gap-6 sm:rounded-xl p-6 ring-1 duration-100 outline-none",
+            "bg-card data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-night-900/10 relative grid w-full max-w-lg gap-6 rounded-2xl p-5 sm:p-7 ring-1 shadow-2xl shadow-night-950/30 duration-150 outline-none",
             className,
           )}
           {...props}
@@ -125,7 +131,10 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("leading-none font-medium", className)}
+      className={cn(
+        "text-xl leading-tight font-bold tracking-tight",
+        className,
+      )}
       {...props}
     />
   );

@@ -1,87 +1,107 @@
-import { ReactNode } from "react";
-import { Link as RouterLink } from "react-router-dom";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { usePathForCurrentLanguage } from "../routes";
+import { Link as RouterLink } from "react-router";
+import { useCurrentLanguage, usePathForCurrentLanguage } from "../paths";
+import { getSisterSites } from "../site";
+import { Logo } from "./Logo";
 
-const ListHeader = ({ children }: { children: ReactNode }) => {
-  return <div className="font-medium text-lg mb-2">{children}</div>;
-};
+const linkClass = "hover:text-white hover:underline";
+
+const Column = ({
+  heading,
+  children,
+}: {
+  heading: string;
+  children: ReactNode;
+}) => (
+  <div>
+    <h2 className="text-sm font-bold tracking-wider text-white uppercase">
+      {heading}
+    </h2>
+    <ul className="mt-4 flex flex-col gap-2.5">{children}</ul>
+  </div>
+);
+
+const ExternalLink = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) => (
+  <li>
+    <a href={href} className={linkClass}>
+      {children}
+    </a>
+  </li>
+);
 
 export const Footer = () => {
   const { t } = useTranslation();
+  const language = useCurrentLanguage();
   const pathFor = usePathForCurrentLanguage();
 
   return (
-    <div className="bg-gray-50 text-gray-700">
-      <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8">
-          <div className="space-y-6 md:col-span-2">
-            <div>{t(($) => $.footer.owner)}</div>
-            <p className="text-sm">
-              {t(($) => $.footer.sourcesPrefix)}
-              <a
-                href="https://www.varsom.no"
-                className="underline hover:no-underline"
-              >
-                www.varsom.no
-              </a>
-              {t(($) => $.footer.sourcesMiddle)}
-              <a
-                href="https://www.lavinprognoser.se/"
-                className="underline hover:no-underline"
-              >
-                www.lavinprognoser.se
-              </a>
-              {t(($) => $.footer.sourcesSuffix)}
-            </p>
-            <p className="text-sm">
-              {t(($) => $.footer.iconsPrefix)}
-              <a
-                href="https://www.avalanches.org/"
-                className="underline hover:no-underline"
-              >
-                {t(($) => $.footer.iconsLinkLabel)}
-              </a>
-            </p>
-          </div>
-          <div className="flex flex-col items-start space-y-2">
-            <ListHeader>{t(($) => $.footer.aboutHeading)}</ListHeader>
-            <RouterLink to={pathFor("faq")} className="hover:underline">
-              {t(($) => $.footer.faq)}
-            </RouterLink>
-            <RouterLink to={pathFor("privacy")} className="hover:underline">
-              {t(($) => $.footer.privacy)}
-            </RouterLink>
-            <RouterLink
-              to={pathFor("salesConditions")}
-              className="hover:underline"
-            >
-              {t(($) => $.footer.salesConditions)}
-            </RouterLink>
-            <a
-              href="https://github.com/dagstuan/skredvarselGarmin/"
-              className="hover:underline"
-            >
-              {t(($) => $.footer.sourceCode)}
-            </a>
-          </div>
-          <div className="flex flex-col items-start space-y-2">
-            <ListHeader>{t(($) => $.footer.socialHeading)}</ListHeader>
-            <a
-              href="https://www.instagram.com/skredvarselgarmin/"
-              className="hover:underline"
-            >
+    <footer className="bg-night-950 text-night-300">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 pt-14 pb-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1.3fr_1fr]">
+        <div className="flex flex-col items-start gap-4">
+          <span className="text-white">
+            <Logo />
+          </span>
+          <p className="max-w-xs">{t(($) => $.footer.tagline)}</p>
+          <p>{t(($) => $.footer.owner)}</p>
+          <ul className="flex gap-4">
+            <ExternalLink href="https://www.instagram.com/skredvarselgarmin/">
               Instagram
-            </a>
-            <a href="https://github.com/dagstuan/" className="hover:underline">
-              Github
-            </a>
-          </div>
+            </ExternalLink>
+            <ExternalLink href="https://github.com/dagstuan/">
+              GitHub
+            </ExternalLink>
+          </ul>
         </div>
+
+        <Column heading={t(($) => $.footer.pagesHeading)}>
+          {(["faq", "salesConditions", "privacy"] as const).map((routeKey) => (
+            <li key={routeKey}>
+              <RouterLink to={pathFor(routeKey)} className={linkClass}>
+                {t(($) => $.footer[routeKey])}
+              </RouterLink>
+            </li>
+          ))}
+        </Column>
+
+        <Column heading={t(($) => $.footer.sourcesHeading)}>
+          <ExternalLink href="https://www.varsom.no">
+            {t(($) => $.footer.varsom)}
+          </ExternalLink>
+          <ExternalLink href="https://www.lavinprognoser.se/">
+            {t(($) => $.footer.lavinprognoser)}
+          </ExternalLink>
+          <ExternalLink href="https://www.avalanches.org/">
+            {t(($) => $.footer.icons)}
+          </ExternalLink>
+          <ExternalLink href="https://github.com/dagstuan/skredvarselGarmin/">
+            {t(($) => $.footer.sourceCode)}
+          </ExternalLink>
+          <ExternalLink href="/frontend-licenses.txt">
+            {t(($) => $.footer.softwareLicenses)}
+          </ExternalLink>
+          <ExternalLink href="/additional-licenses.txt">
+            {t(($) => $.footer.additionalLicenses)}
+          </ExternalLink>
+        </Column>
+
+        <Column heading={t(($) => $.frontPage.sisterSites.title)}>
+          {getSisterSites(language).map(({ key, name, url }) => (
+            <ExternalLink key={key} href={url}>
+              {name}
+            </ExternalLink>
+          ))}
+        </Column>
       </div>
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        <p className="text-xs max-w-3xl">{t(($) => $.footer.disclaimer)}</p>
-      </div>
-    </div>
+      <p className="mx-auto w-full max-w-6xl border-t border-white/10 px-4 py-8 text-xs leading-relaxed sm:px-6">
+        {t(($) => $.footer.disclaimer)}
+      </p>
+    </footer>
   );
 };

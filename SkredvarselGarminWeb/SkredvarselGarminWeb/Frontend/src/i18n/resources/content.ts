@@ -4,26 +4,28 @@ export const faqNo = {
   items: {
     installApp: {
       question: "Hvordan installerer jeg appen?",
-      step1Before: "Gå til ",
-      step1LinkLabel: "Connect IQ Store",
-      step1After:
-        ' og last ned appen til klokken din. Det kan hende du også må installere "Connect IQ Store"-appen på mobiltelefonen din.',
-      step2LinkLabel: "Kjøp et abonnement på appen",
-      step3:
-        "Start appen på klokka. Da bør det dukke opp en kode du skal skrive inn.",
-      step4Before: "Gå til ",
-      step4LinkLabel: "Min side",
-      step4After: " og skriv inn koden som står på klokka.",
-      step5: "Tusen takk!",
+      answer: `
+        <ol>
+          <li>Gå til <ciq>Connect IQ Store</ciq> og last ned appen til klokken din. Det kan hende du også må installere "Connect IQ Store"-appen på mobiltelefonen din.</li>
+          <li><subscribe>Kjøp et abonnement på appen</subscribe>.</li>
+          <li>Start appen på klokka. Da bør det dukke opp en kode du skal skrive inn.</li>
+          <li>Gå til <account>Min side</account> og skriv inn koden som står på klokka.</li>
+          <li>Tusen takk! 🎉</li>
+        </ol>`,
     },
     detailSymbols: {
       question: "Hva betyr symbolene i detaljvisningen?",
-      intro: "Rødt markerer området som er mest utsatt.",
-      point1: "Himmelretninger som er mest utsatt for skredproblemet.",
-      point2: "Hvor i fjellet skredproblemet er.",
-      point3: "Høyder over havet hvor skredproblemet finnes.",
-      point4: "Varslet faregrad for skredproblemet.",
-      note: "NB! Det vil alltid være lokale variasjoner, og de røde områdene angir mest utsatte steder. Det vil si at skredproblemet også kan være til stede i andre områder, men det er forventa at det er i mindre omfang her.",
+      answer: `
+        <problemsHelp>
+          <p>Rødt markerer området som er mest utsatt.</p>
+          <ol>
+            <li>Himmelretninger som er mest utsatt for skredproblemet.</li>
+            <li>Hvor i fjellet skredproblemet er.</li>
+            <li>Høyder over havet hvor skredproblemet finnes.</li>
+            <li>Varslet faregrad for skredproblemet.</li>
+          </ol>
+          <p>NB! Det vil alltid være lokale variasjoner, og de røde områdene angir mest utsatte steder. Det vil si at skredproblemet også kan være til stede i andre områder, men det er forventa at det er i mindre omfang her.</p>
+        </problemsHelp>`,
     },
     paymentMethods: {
       question: "Kan jeg betale med noe annet enn Vipps?",
@@ -32,13 +34,10 @@ export const faqNo = {
     },
     compatibleWatches: {
       question: "Hvilke klokker virker appen på?",
-      introBefore:
-        "Appen virker på de fleste nyere Garmin-klokker som har fargeskjerm. En fullstendig oversikt kan sees på ",
-      introLinkLabel: "Connect IQ Store",
-      introAfter:
-        ". Hvis du har en klokke med støtte for musikk er det større sannsynlighet for at appen virker, siden de klokkene har mer minne.",
-      unsupportedHeading:
-        "Klokker hvor appen ikke virker på grunn av manglende minne:",
+      answer: `
+        <p>Appen virker på de fleste nyere Garmin-klokker som har fargeskjerm. En fullstendig oversikt kan sees på <ciq>Connect IQ Store</ciq>. Hvis du har en klokke med støtte for musikk er det større sannsynlighet for at appen virker, siden de klokkene har mer minne.</p>
+        <p>Klokker hvor appen ikke virker på grunn av manglende minne:</p>
+        <unsupportedWatches/>`,
     },
     whyNotMyWatch: {
       question: "Hvorfor virker den ikke på [klokken min]?",
@@ -52,14 +51,8 @@ export const faqNo = {
     },
     sources: {
       question: "Hvor kommer varslene fra?",
-      beforeVarsom: "Norske varsler hentes fra Snøskredvarslingen og ",
-      varsomLinkLabel: "www.varsom.no",
-      betweenLinks: " via deres åpne API som ligger ",
-      apiLinkLabel: "her",
-      afterApi: ".",
-      beforeLavinprognoser: "Svenske varsler hentes fra Naturvårdsverket og ",
-      lavinprognoserLinkLabel: "www.lavinprognoser.se",
-      afterLavinprognoser: ".",
+      answer:
+        "Norske varsler hentes fra Snøskredvarslingen og <varsom>www.varsom.no</varsom> via deres åpne API som ligger <varsomApi>her</varsomApi>. Svenske varsler hentes fra Naturvårdsverket og <lavinprognoser>www.lavinprognoser.se</lavinprognoser>.",
     },
     updateFrequency: {
       question: "Hvor ofte blir varslene oppdatert?",
@@ -73,13 +66,9 @@ export const faqNo = {
     },
     beaconInterference: {
       question: "Kan klokka forstyrre skredsøkeren (sender/mottaker)?",
-      paragraph1Before:
-        "Akkurat som at en mobiltelefon kan forstyrre en skredsøker, er det også en viss mulighet for at en smartklokke kan forårsake forstyrrelser. Derfor anbefales det å slå av kommunikasjon med mobiltelefonen mens man går tur. En ",
-      researchLinkLabel: "forskningsartikkel",
-      paragraph1After:
-        " fra 2014 publiserte en anbefaling om at man har klokka på motsatt hånd av den hånda man bruker skredsøkeren med, i søkemodus.",
-      paragraph2:
-        'For å slå av kommunikasjon med mobiltelefon underveis på turen kan man på de fleste Garmin-klokker konfigurere "Power mode" underveis i en aktivitet. Da kan man velge at "Power mode" for aktiviteten du bruker under topptur slår av kommunikasjon med mobil. Se instruksjonsboka for klokken din for å finne ut hvordan du gjør det på din klokke.',
+      answer: `
+        <p>Akkurat som at en mobiltelefon kan forstyrre en skredsøker, er det også en viss mulighet for at en smartklokke kan forårsake forstyrrelser. Derfor anbefales det å slå av kommunikasjon med mobiltelefonen mens man går tur. En <research>forskningsartikkel</research> fra 2014 publiserte en anbefaling om at man har klokka på motsatt hånd av den hånda man bruker skredsøkeren med, i søkemodus.</p>
+        <p>For å slå av kommunikasjon med mobiltelefon underveis på turen kan man på de fleste Garmin-klokker konfigurere "Power mode" underveis i en aktivitet. Da kan man velge at "Power mode" for aktiviteten du bruker under topptur slår av kommunikasjon med mobil. Se instruksjonsboka for klokken din for å finne ut hvordan du gjør det på din klokke.</p>`,
     },
     whyPaid: {
       question: "Hvorfor er ikke appen gratis?",
@@ -88,18 +77,13 @@ export const faqNo = {
     },
     sourceCode: {
       question: "Kan jeg få se kildekoden til appen?",
-      beforeLink:
-        "Det kan du! Hele appen, inkludert denne websiden, ligger åpent tilgjengelig på ",
-      linkLabel: "Github",
-      afterLink: ".",
+      answer:
+        "Det kan du! Hele appen, inkludert denne websiden, ligger åpent tilgjengelig på <sourceCode>Github</sourceCode>.",
     },
     vippsLogin: {
       question: "Hvorfor kan jeg ikke logge inn med Vipps lenger?",
-      beforeLink:
-        'Vipps har endret vilkårene sine, og "Logg inn med Vipps" er nå et ',
-      linkLabel: "betalt produkt",
-      afterLink:
-        '. Jeg syns prisen Vipps har valgt å ta er urimelig høy, og har derfor erstattet "Logg inn med Vipps" med innlogging med e-post. Hvis du har problemer med å logge inn, ikke nøl med å ta kontakt!',
+      answer:
+        'Vipps har endret vilkårene sine, og "Logg inn med Vipps" er nå et <vippsPrices>betalt produkt</vippsPrices>. Jeg syns prisen Vipps har valgt å ta er urimelig høy, og har derfor erstattet "Logg inn med Vipps" med innlogging med e-post. Hvis du har problemer med å logge inn, ikke nøl med å ta kontakt!',
     },
     bugReport: {
       question: "Jeg fant en feil!",
@@ -107,11 +91,8 @@ export const faqNo = {
     },
     contact: {
       question: "Jeg lurer fortsatt på noe. Hvordan kan jeg ta kontakt?",
-      beforeInstagram: "Ta kontakt på ",
-      instagramLabel: "Instagram",
-      betweenLinks: " eller ",
-      emailLabel: "e-post",
-      afterEmail: " hvis du fortsatt lurer på noe.",
+      answer:
+        "Ta kontakt på <instagram>Instagram</instagram> eller <email>e-post</email> hvis du fortsatt lurer på noe.",
     },
   },
 } as const;
@@ -231,26 +212,28 @@ export const faqEn = {
   items: {
     installApp: {
       question: "How do I install the app?",
-      step1Before: "Go to ",
-      step1LinkLabel: "Connect IQ Store",
-      step1After:
-        ' and download the app to your watch. You may also need to install the "Connect IQ Store" app on your phone.',
-      step2LinkLabel: "Buy a subscription for the app",
-      step3:
-        "Start the app on the watch. A code should appear that you need to enter.",
-      step4Before: "Go to ",
-      step4LinkLabel: "Account",
-      step4After: " and enter the code shown on the watch.",
-      step5: "Thank you!",
+      answer: `
+        <ol>
+          <li>Go to <ciq>Connect IQ Store</ciq> and download the app to your watch. You may also need to install the "Connect IQ Store" app on your phone.</li>
+          <li><subscribe>Buy a subscription for the app</subscribe>.</li>
+          <li>Start the app on the watch. A code should appear that you need to enter.</li>
+          <li>Go to <account>Account</account> and enter the code shown on the watch.</li>
+          <li>Thank you! 🎉</li>
+        </ol>`,
     },
     detailSymbols: {
       question: "What do the symbols in the detail view mean?",
-      intro: "Red marks the area that is most exposed.",
-      point1: "Aspects that are most exposed to the avalanche problem.",
-      point2: "Where on the mountain the avalanche problem is found.",
-      point3: "Elevations above sea level where the avalanche problem exists.",
-      point4: "Forecast danger level for the avalanche problem.",
-      note: "Note: there will always be local variations, and the red areas mark the most exposed places. That means the avalanche problem may also exist in other areas, but it is expected to be less widespread there.",
+      answer: `
+        <problemsHelp>
+          <p>Red marks the area that is most exposed.</p>
+          <ol>
+            <li>Aspects that are most exposed to the avalanche problem.</li>
+            <li>Where on the mountain the avalanche problem is found.</li>
+            <li>Elevations above sea level where the avalanche problem exists.</li>
+            <li>Forecast danger level for the avalanche problem.</li>
+          </ol>
+          <p>Note: there will always be local variations, and the red areas mark the most exposed places. That means the avalanche problem may also exist in other areas, but it is expected to be less widespread there.</p>
+        </problemsHelp>`,
     },
     paymentMethods: {
       question: "Can I pay with something other than Vipps?",
@@ -259,13 +242,10 @@ export const faqEn = {
     },
     compatibleWatches: {
       question: "Which watches does the app work on?",
-      introBefore:
-        "The app works on most newer Garmin watches with a color display. A complete overview is available in the ",
-      introLinkLabel: "Connect IQ Store",
-      introAfter:
-        ". If your watch supports music, there is a greater chance that the app works because those watches have more memory.",
-      unsupportedHeading:
-        "Watches that do not support the app because of limited memory:",
+      answer: `
+        <p>The app works on most newer Garmin watches with a color display. A complete overview is available in the <ciq>Connect IQ Store</ciq>. If your watch supports music, there is a greater chance that the app works because those watches have more memory.</p>
+        <p>Watches that do not support the app because of limited memory:</p>
+        <unsupportedWatches/>`,
     },
     whyNotMyWatch: {
       question: "Why doesn’t it work on my watch?",
@@ -279,16 +259,8 @@ export const faqEn = {
     },
     sources: {
       question: "Where do the forecasts come from?",
-      beforeVarsom:
-        "Norwegian forecasts are fetched from the Norwegian Avalanche Warning Service and ",
-      varsomLinkLabel: "www.varsom.no",
-      betweenLinks: " through their public API available ",
-      apiLinkLabel: "here",
-      afterApi: ".",
-      beforeLavinprognoser:
-        "Swedish forecasts are fetched from the Swedish Environmental Protection Agency and ",
-      lavinprognoserLinkLabel: "www.lavinprognoser.se",
-      afterLavinprognoser: ".",
+      answer:
+        "Norwegian forecasts are fetched from the Norwegian Avalanche Warning Service and <varsom>www.varsom.no</varsom> through their public API available <varsomApi>here</varsomApi>. Swedish forecasts are fetched from the Swedish Environmental Protection Agency and <lavinprognoser>www.lavinprognoser.se</lavinprognoser>.",
     },
     updateFrequency: {
       question: "How often are the forecasts updated?",
@@ -302,13 +274,9 @@ export const faqEn = {
     },
     beaconInterference: {
       question: "Can the watch interfere with an avalanche beacon?",
-      paragraph1Before:
-        "Just as a mobile phone can interfere with an avalanche transceiver, there is also some possibility that a smartwatch can cause interference. Because of that, it is recommended to disable phone communication while touring. A ",
-      researchLinkLabel: "research paper",
-      paragraph1After:
-        " from 2014 recommended wearing the watch on the opposite hand from the one you use for the beacon in search mode.",
-      paragraph2:
-        'To turn off phone communication during a tour, most Garmin watches let you configure a "Power mode" during an activity. You can choose a power mode for your ski touring activity that disables phone communication. Check your watch manual to see how to do that on your model.',
+      answer: `
+        <p>Just as a mobile phone can interfere with an avalanche transceiver, there is also some possibility that a smartwatch can cause interference. Because of that, it is recommended to disable phone communication while touring. A <research>research paper</research> from 2014 recommended wearing the watch on the opposite hand from the one you use for the beacon in search mode.</p>
+        <p>To turn off phone communication during a tour, most Garmin watches let you configure a "Power mode" during an activity. You can choose a power mode for your ski touring activity that disables phone communication. Check your watch manual to see how to do that on your model.</p>`,
     },
     whyPaid: {
       question: "Why isn’t the app free?",
@@ -317,17 +285,13 @@ export const faqEn = {
     },
     sourceCode: {
       question: "Can I see the app's source code?",
-      beforeLink:
-        "Yes. The entire app, including this website, is openly available on ",
-      linkLabel: "GitHub",
-      afterLink: ".",
+      answer:
+        "Yes. The entire app, including this website, is openly available on <sourceCode>GitHub</sourceCode>.",
     },
     vippsLogin: {
       question: "Why can't I log in with Vipps anymore?",
-      beforeLink: 'Vipps changed its terms, and "Log in with Vipps" is now a ',
-      linkLabel: "paid product",
-      afterLink:
-        ". I think the price Vipps chose is unreasonably high, so I replaced Vipps login with email login. If you have trouble logging in, feel free to get in touch.",
+      answer:
+        'Vipps changed its terms, and "Log in with Vipps" is now a <vippsPrices>paid product</vippsPrices>. I think the price Vipps chose is unreasonably high, so I replaced Vipps login with email login. If you have trouble logging in, feel free to get in touch.',
     },
     bugReport: {
       question: "I found a bug!",
@@ -335,11 +299,8 @@ export const faqEn = {
     },
     contact: {
       question: "I still have a question. How can I get in touch?",
-      beforeInstagram: "Reach out on ",
-      instagramLabel: "Instagram",
-      betweenLinks: " or by ",
-      emailLabel: "email",
-      afterEmail: " if you still have questions.",
+      answer:
+        "Reach out on <instagram>Instagram</instagram> or by <email>email</email> if you still have questions.",
     },
   },
 } as const;

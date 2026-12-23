@@ -5,7 +5,6 @@ import {
   useAddWatch,
   useWatches,
 } from "../../hooks/useWatches";
-import { Heading } from "../ui/heading";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
@@ -57,11 +56,7 @@ export const Watches = () => {
   const isError = !!error;
 
   return (
-    <div>
-      <Heading as="h3" className="mb-2 text-xl">
-        {t(($) => $.account.watchesHeading)}
-      </Heading>
-
+    <div className="flex flex-col gap-4">
       {isLoading ? (
         <div className="flex items-center justify-center">
           <Spinner className="size-5" />
@@ -69,10 +64,12 @@ export const Watches = () => {
       ) : (
         <>
           {!watches || watches.length < 1 ? (
-            <p className="mb-4">{t(($) => $.account.watches.none)}</p>
+            <p className="text-muted-foreground">
+              {t(($) => $.account.watches.none)}
+            </p>
           ) : (
             <>
-              <ul className="mb-4 list-none">
+              <ul className="flex list-none flex-col divide-y divide-border rounded-xl ring-1 ring-border">
                 {watches.map((w) => (
                   <li key={w.id}>
                     <Watch watch={w} />
@@ -84,33 +81,38 @@ export const Watches = () => {
         </>
       )}
 
-      <div className="pt-4 pl-4 pb-4 pr-8 bg-gray-100 rounded-md">
+      <div className="rounded-xl bg-mist-100 p-4">
         <form onSubmit={handleAddSubmit}>
-          <div className="mb-2">
+          <div>
             <Label htmlFor="watch-key" className="mb-2 block">
               {t(($) => $.account.watches.addWatchLabel)}
             </Label>
-            <div className="flex gap-4">
+            <div className="flex gap-2">
               <Input
                 id="watch-key"
-                className="bg-white"
+                autoComplete="off"
+                autoCapitalize="characters"
+                className="uppercase placeholder:normal-case"
                 value={key}
                 onChange={handleInputChange}
               />
               <Button
-                variant="blue"
+                variant="default"
                 type="submit"
-                disabled={addWatch.isPending}
+                className="h-11"
+                isLoading={addWatch.isPending}
               >
                 {t(($) => $.account.watches.add)}
               </Button>
             </div>
             {!isError ? (
-              <p className="text-sm text-muted-foreground mt-2">
+              <p className="mt-2 text-sm text-muted-foreground">
                 {t(($) => $.account.watches.help)}
               </p>
             ) : (
-              <p className="text-sm text-red-600 mt-2">{error}</p>
+              <p className="mt-2 text-sm font-medium text-destructive">
+                {error}
+              </p>
             )}
           </div>
         </form>

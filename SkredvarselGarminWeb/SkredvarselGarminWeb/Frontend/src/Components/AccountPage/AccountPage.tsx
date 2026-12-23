@@ -1,10 +1,6 @@
 import { useEffect, useRef } from "react";
 import { XIcon } from "lucide-react";
-import {
-  Link as RouterLink,
-  useNavigate,
-  useSearchParams,
-} from "react-router-dom";
+import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useNavigateOnClose } from "../../hooks/useNavigateOnClose";
 import { useUser } from "../../hooks/useUser";
@@ -16,12 +12,12 @@ import {
   DrawerTitle,
   DrawerDescription,
 } from "../ui/drawer";
-import { Heading } from "../ui/heading";
 import { Button } from "../ui/button";
+import { AccountSection } from "./AccountSection";
 import { PersonalInfo } from "./PersonalInfo";
 import { Subscription } from "./Subscription";
 import { Watches } from "./Watches";
-import { usePathForCurrentLanguage } from "../../routes";
+import { usePathForCurrentLanguage, watchKeySearch } from "../../paths";
 
 export const AccountPage = () => {
   const { t } = useTranslation();
@@ -32,14 +28,18 @@ export const AccountPage = () => {
 
   const { isClosing, onClose } = useNavigateOnClose("home");
 
-  useEffect(() => {
-    if (!user && !isLoadingUser) {
-      navigate(pathFor("login"));
-    }
-  }, [isLoadingUser, navigate, pathFor, user]);
-
   const [searchParams, setSearchParams] = useSearchParams();
   const watchKey = searchParams.get("watchKey");
+
+  // Signed-out users sign in first, keeping the watch code so the watch is
+  // added when they come back.
+  useEffect(() => {
+    if (!user && !isLoadingUser) {
+      navigate(pathFor("login", { search: watchKeySearch(watchKey) }), {
+        replace: true,
+      });
+    }
+  }, [isLoadingUser, navigate, pathFor, user, watchKey]);
   const handledWatchKeyRef = useRef<string | null>(null);
 
   const { mutate: mutateAddWatch } = useAddWatch(undefined, () => {
@@ -72,7 +72,9 @@ export const AccountPage = () => {
       direction="right"
     >
       <DrawerPopup
-        className="focus:outline-none w-full overflow-hidden p-0 select-text"
+        className="w-full overflow-hidden p-0 select-text focus:outline-none"
+        // Toasts render in their own portal, so the drawer sees clicks on them
+        // as outside clicks and would close itself.
         onPointerDownOutside={(event) => {
           if (
             event.target instanceof Element &&
@@ -88,59 +90,53 @@ export const AccountPage = () => {
         <DrawerDescription className="sr-only">
           {t(($) => $.account.srDescription)}
         </DrawerDescription>
-        <DrawerClose className="absolute right-3 top-3 inline-flex items-center justify-center size-9 rounded-md cursor-pointer opacity-70 transition-all hover:opacity-100 hover:bg-muted focus:outline-none disabled:pointer-events-none">
+        <DrawerClose className="absolute top-4 right-4 z-10 inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-night-800 text-white transition-colors hover:bg-night-700 focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none">
           <XIcon className="size-5" />
           <span className="sr-only">{t(($) => $.common.close)}</span>
         </DrawerClose>
         <div
-          className="overflow-y-auto h-full p-4 select-text"
+          className="h-full overflow-y-auto bg-background select-text"
           data-vaul-no-drag
         >
-          <div className="flex flex-col gap-4">
-            <Heading as="h2" className="mt-2 mb-4 text-xl">
+          <div className="bg-night-sky px-5 pt-6 pb-8 text-white">
+            <h2 className="pr-10 text-2xl font-extrabold tracking-tight">
               {t(($) => $.account.pageTitle)}
-            </Heading>
-
-            <p className="mb-6">
+            </h2>
+            <p className="mt-2 text-night-300">
               {t(($) => $.account.faqPromptPrefix)}
               <RouterLink
                 to={pathFor("faq")}
-                className="text-blue-600 hover:underline"
+                className="font-semibold text-white underline hover:no-underline"
               >
                 {t(($) => $.account.faqPromptLink)}
               </RouterLink>
               {t(($) => $.account.faqPromptSuffix)}
             </p>
+          </div>
 
-            <div className="mb-6">
-              <Heading as="h3" className="mb-2 text-xl">
-                {t(($) => $.account.subscriptionHeading)}
-              </Heading>
+          <div className="flex flex-col gap-4 p-4">
+            <AccountSection title={t(($) => $.account.subscriptionHeading)}>
+              <div className="flex flex-col items-start gap-3">
+                <Subscription />
+              </div>
+            </AccountSection>
 
-              <Subscription />
-            </div>
-
-            <div className="mb-6">
+            <AccountSection title={t(($) => $.account.watchesHeading)}>
               <Watches />
-            </div>
+            </AccountSection>
 
-            <div className="mb-6">
-              <Heading as="h3" className="mb-2 text-xl">
-                {t(($) => $.account.personalInfoHeading)}
-              </Heading>
-
+            <AccountSection title={t(($) => $.account.personalInfoHeading)}>
               <PersonalInfo />
-            </div>
+            </AccountSection>
 
-            <div className="mb-5">
-              <Button
-                nativeButton={false}
-                render={(props) => <a {...props} href="/logout" />}
-                variant="blue"
-              >
-                {t(($) => $.account.logout)}
-              </Button>
-            </div>
+            <Button
+              nativeButton={false}
+              className="self-start"
+              render={(props) => <a {...props} href="/logout" />}
+              variant="outline"
+            >
+              {t(($) => $.account.logout)}
+            </Button>
           </div>
         </div>
       </DrawerPopup>

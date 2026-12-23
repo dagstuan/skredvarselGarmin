@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import { type AppRouteKey, usePathForCurrentLanguage } from "../routes";
+import { useNavigate } from "react-router";
+import { type AppRouteKey, usePathForCurrentLanguage } from "../paths";
 
 export const useNavigateOnClose = (target: AppRouteKey) => {
   const navigate = useNavigate();

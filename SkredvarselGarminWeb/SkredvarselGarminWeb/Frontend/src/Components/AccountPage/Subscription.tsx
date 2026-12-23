@@ -5,12 +5,11 @@ import {
   useStopVippsAgreement,
   useSubscription,
 } from "../../hooks/useSubscription";
+import { BuyOptions } from "../BuyOptions";
 import { VippsButton } from "../Buttons/VippsButton";
-import { StripeButton } from "../Buttons/StripeButton";
 import { Button } from "../ui/button";
-import { Separator } from "../ui/separator";
 import { Spinner } from "../ui/spinner";
-import { buildBackendUrl, useCurrentLanguage } from "../../routes";
+import { buildBackendUrl, useCurrentLanguage } from "../../paths";
 
 const StripeCustomerPortalButton = () => {
   const { t } = useTranslation();
@@ -25,7 +24,7 @@ const StripeCustomerPortalButton = () => {
           href={buildBackendUrl("/stripe-customer-portal", language)}
         />
       )}
-      variant="blue"
+      variant="outline"
     >
       {t(($) => $.buttons.stripe.manageInStripe)}
     </Button>
@@ -61,19 +60,10 @@ export const Subscription = () => {
 
   if (!subscription) {
     return (
-      <div className="flex flex-col items-start gap-2">
-        <p className="mb-2">{t(($) => $.account.subscription.none)}</p>
+      <div className="flex w-full flex-col gap-3">
+        <p>{t(($) => $.account.subscription.none)}</p>
 
-        <div className="flex flex-col gap-5">
-          <VippsButton text={t(($) => $.buttons.vipps.buySubscriptionWith)} />
-          <div className="relative">
-            <Separator />
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-4">
-              {t(($) => $.common.or)}
-            </div>
-          </div>
-          <StripeButton />
-        </div>
+        <BuyOptions />
       </div>
     );
   }
@@ -92,11 +82,10 @@ export const Subscription = () => {
     vippsConfirmationUrl
   ) {
     return (
-      <div className="flex flex-col items-start gap-2">
-        <p className="mb-2">{t(($) => $.account.subscription.pending)}</p>
+      <div className="flex w-full flex-col gap-3">
+        <p>{t(($) => $.account.subscription.pending)}</p>
 
         <VippsButton
-          className="w-full cursor-pointer"
           text={t(($) => $.buttons.vipps.goTo)}
           link={vippsConfirmationUrl}
         />
@@ -104,22 +93,21 @@ export const Subscription = () => {
     );
   }
 
-  var formattedNextChargeDate =
-    nextChargeDate != null ? formatDate(nextChargeDate, language) : null;
+  const formattedNextChargeDate = nextChargeDate
+    ? formatDate(nextChargeDate, language)
+    : "";
 
-  if (subscriptionType === "Vipps" && vippsAgreementStatus == "UNSUBSCRIBED") {
+  if (subscriptionType === "Vipps" && vippsAgreementStatus === "UNSUBSCRIBED") {
     return (
       <>
-        <p className="mb-2">
-          {formattedNextChargeDate
-            ? t(($) => $.account.subscription.canceled, {
-                date: formattedNextChargeDate,
-              })
-            : t(($) => $.account.subscription.canceled, { date: "" })}
+        <p>
+          {t(($) => $.account.subscription.canceled, {
+            date: formattedNextChargeDate,
+          })}
         </p>
 
         <Button
-          variant="green"
+          variant="accent"
           disabled={reactivateSubscription.isPending}
           onClick={() => reactivateSubscription.mutate()}
         >
@@ -131,16 +119,14 @@ export const Subscription = () => {
 
   if (
     subscriptionType === "Stripe" &&
-    stripeSubscriptionStatus == "UNSUBSCRIBED"
+    stripeSubscriptionStatus === "UNSUBSCRIBED"
   ) {
     return (
       <>
-        <p className="mb-2">
-          {formattedNextChargeDate
-            ? t(($) => $.account.subscription.canceled, {
-                date: formattedNextChargeDate,
-              })
-            : t(($) => $.account.subscription.canceled, { date: "" })}
+        <p>
+          {t(($) => $.account.subscription.canceled, {
+            date: formattedNextChargeDate,
+          })}
         </p>
 
         <StripeCustomerPortalButton />
@@ -150,28 +136,24 @@ export const Subscription = () => {
 
   return (
     <>
-      {subscription != null && (
-        <>
-          <p className="mb-2">
-            {t(($) => $.account.subscription.active)}{" "}
-            {formattedNextChargeDate &&
-              t(($) => $.account.subscription.renewsOn, {
-                date: formattedNextChargeDate,
-              })}
-          </p>
+      <p>
+        {t(($) => $.account.subscription.active)}{" "}
+        {formattedNextChargeDate &&
+          t(($) => $.account.subscription.renewsOn, {
+            date: formattedNextChargeDate,
+          })}
+      </p>
 
-          {subscriptionType == "Vipps" && (
-            <Button
-              variant="secondary"
-              disabled={stopSubscription.isPending}
-              onClick={() => stopSubscription.mutate()}
-            >
-              {t(($) => $.account.subscription.cancel)}
-            </Button>
-          )}
-
-          {subscriptionType == "Stripe" && <StripeCustomerPortalButton />}
-        </>
+      {subscriptionType === "Vipps" ? (
+        <Button
+          variant="secondary"
+          disabled={stopSubscription.isPending}
+          onClick={() => stopSubscription.mutate()}
+        >
+          {t(($) => $.account.subscription.cancel)}
+        </Button>
+      ) : (
+        <StripeCustomerPortalButton />
       )}
     </>
   );

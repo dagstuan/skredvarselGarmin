@@ -6,6 +6,7 @@ import {
   salesConditionsEn,
   salesConditionsNo,
 } from "./resources/content";
+import { frontPageEn, frontPageNo, frontPageSv } from "./resources/frontPage";
 import { seoEn, seoNo } from "./resources/seo";
 import { faqSv, privacySv, salesConditionsSv, seoSv } from "./resources/sv";
 
@@ -31,13 +32,10 @@ const no = {
   },
   languageSwitcher: {
     label: "Språk",
-    norwegian: "NO",
-    english: "EN",
-    swedish: "SV",
   },
   nav: {
-    iconAlt: "Skredvarsel-ikon",
-    shortTitle: "Skredvarsel",
+    menu: "Meny",
+    buy: "Kjøp",
     title: "Skredvarsel for Garmin",
     login: "Logg inn",
     admin: "Admin",
@@ -47,75 +45,26 @@ const no = {
   ciqStore: {
     downloadOn: "Last ned på",
   },
-  frontPage: {
-    heroLine1: "Skredvarsel for Garmin-klokker.",
-    heroLine2: "Oppdatert og tilgjengelig mens du er på tur.",
-    priceValue: "30 kr",
-    priceUnit: "/år",
-    buySubscription: "Kjøp abonnement",
-    paymentMethodVipps: "Vipps",
-    paymentMethodCard: "Kort",
-    paymentMethodApplePay: "Apple Pay",
-    paymentMethodGooglePay: "Google Pay",
-  },
-  features: {
-    norwayAndSweden: {
-      heading: "Norge og Sverige",
-      text: "Skredvarsler for alle varslingsregioner i Norge og Sverige.",
-    },
-    dataField: {
-      heading: "Datafelt",
-      text: "Legg til datafeltet i aktiviteten og følg varselet underveis på turen.",
-    },
-    glance: {
-      heading: "Glance",
-      text: "Se tidslinje med faregrader for én region sammen med andre widgets.",
-    },
-    timelines: {
-      heading: "Tidslinjer",
-      text: "Tidslinjer med faregrader over tid for dine valgte regioner.",
-    },
-    textForecast: {
-      heading: "Tekstvarsel",
-      text: "Tekstvarsel med nærmere informasjon om faregraden for dagen.",
-    },
-    avalancheProblems: {
-      heading: "Skredproblemer",
-      text: "Se alle meldte skredproblemer for dagen.",
-    },
-    mountainWeather: {
-      heading: "Fjellvær",
-      text: "Les om vind, nedbør og temperatur i fjellet i det detaljerte skredvarselet.",
-    },
-    snowpackHistory: {
-      heading: "Snødekkehistorikk",
-      text: "Se hvordan snødekket har utviklet seg, rett på klokka.",
-    },
-    offline: {
-      alt: "Skredvarsel for Garmin",
-      heading: "Tilgjengelig uten tilkobling",
-      text: "Appen synkroniserer snøskredvarselet for alle valgte regioner hver time. Varselet er tilgjengelig selv om du er på tur uten dekning eller uten mobilen.",
-    },
-  },
+  frontPage: frontPageNo,
   footer: {
     owner: "Dag Stuan",
-    sourcesPrefix: "Varsler fra Snøskredvarslingen i Norge (",
-    sourcesMiddle: ") og Naturvårdsverket i Sverige (",
-    sourcesSuffix: ")",
-    iconsPrefix: "Ikoner fra ",
-    iconsLinkLabel: "European Avalanche Warning Services.",
-    aboutHeading: "Om",
+    tagline: "Skredvarsler fra Varsom og Lavinprognoser, på Garmin-klokka.",
+    sourcesHeading: "Kilder",
+    varsom: "Norske varsler: Varsom",
+    lavinprognoser: "Svenske varsler: Lavinprognoser",
+    icons: "Ikoner: European Avalanche Warning Services",
+    pagesHeading: "Sider",
     faq: "Ofte stilte spørsmål",
     privacy: "Personvern og informasjonskapsler",
     salesConditions: "Salgsbetingelser",
     sourceCode: "Kildekode",
-    socialHeading: "Sosiale medier",
+    softwareLicenses: "Programvarelisenser",
+    additionalLicenses: "Flere lisenser",
     disclaimer:
       "Bruk varslene og datagrunnlaget på eget ansvar. Det kan forekomme feil og mangler. Varselet er et hjelpemiddel, ikke en fasit. Gjør alltid egne vurderinger. Tilpass egen risiko i utsatte områder ved å velge hvor, når og hvordan du ferdes. Varslene er regionale og basert på tilgjengelige observasjoner og værprognoser. Forholdene kan være komplekse og avvike fra det som er varslet. Verken NVE eller Dag Stuan gir garantier for informasjonens aktualitet og tar ikke ansvar for at data kan gi feil eller villedende informasjon.",
   },
   buttons: {
     vipps: {
-      continueWith: "Fortsett med",
       buySubscriptionWith: "Kjøp abonnement med",
       goTo: "Gå til",
     },
@@ -202,6 +151,8 @@ const no = {
   error: {
     title: "Oops!",
     unexpected: "Beklager, det oppstod en uventet feil.",
+    notFound: "Vi fant ikke siden du lette etter.",
+    backHome: "Til forsiden",
   },
   seo: seoNo,
   admin: {
@@ -225,13 +176,10 @@ const en = {
   },
   languageSwitcher: {
     label: "Language",
-    norwegian: "NO",
-    english: "EN",
-    swedish: "SV",
   },
   nav: {
-    iconAlt: "Avalanche warning icon",
-    shortTitle: "Skredvarsel",
+    menu: "Menu",
+    buy: "Buy",
     title: "Skredvarsel for Garmin",
     login: "Log in",
     admin: "Admin",
@@ -241,76 +189,27 @@ const en = {
   ciqStore: {
     downloadOn: "Download on",
   },
-  frontPage: {
-    heroLine1: "Avalanche forecasts for Garmin watches.",
-    heroLine2: "Updated and available while you are out in the mountains.",
-    priceValue: "NOK 30",
-    priceUnit: "/year",
-    buySubscription: "Buy subscription",
-    paymentMethodVipps: "Vipps",
-    paymentMethodCard: "Card",
-    paymentMethodApplePay: "Apple Pay",
-    paymentMethodGooglePay: "Google Pay",
-  },
-  features: {
-    norwayAndSweden: {
-      heading: "Norway and Sweden",
-      text: "Avalanche forecasts for every warning region in Norway and Sweden.",
-    },
-    dataField: {
-      heading: "Data field",
-      text: "Add the data field to your activity and follow the forecast while you are out touring.",
-    },
-    glance: {
-      heading: "Glance",
-      text: "See a timeline of danger levels for a single region alongside your other widgets.",
-    },
-    timelines: {
-      heading: "Timelines",
-      text: "Timelines with danger levels over time for your selected regions.",
-    },
-    textForecast: {
-      heading: "Text forecast",
-      text: "A text forecast with more detailed information about the danger level for the current day.",
-    },
-    avalancheProblems: {
-      heading: "Avalanche problems",
-      text: "See every reported avalanche problem for the day.",
-    },
-    mountainWeather: {
-      heading: "Mountain weather",
-      text: "Read about wind, precipitation and temperatures in the mountains in the detailed avalanche forecast.",
-    },
-    snowpackHistory: {
-      heading: "Snowpack history",
-      text: "See how the snowpack has changed, right on your watch.",
-    },
-    offline: {
-      alt: "Skredvarsel for Garmin",
-      heading: "Available offline",
-      text: "The app syncs avalanche forecasts for all selected regions every hour. The forecast is still available even when you are out without cell coverage or without your phone.",
-    },
-  },
+  frontPage: frontPageEn,
   footer: {
     owner: "Dag Stuan",
-    sourcesPrefix:
-      "Forecasts from the avalanche forecasting services in Norway (",
-    sourcesMiddle: ") and Sweden (",
-    sourcesSuffix: ")",
-    iconsPrefix: "Icons from ",
-    iconsLinkLabel: "European Avalanche Warning Services.",
-    aboutHeading: "About",
+    tagline:
+      "Avalanche forecasts from Varsom and Lavinprognoser, on your Garmin watch.",
+    sourcesHeading: "Sources",
+    varsom: "Norwegian forecasts: Varsom",
+    lavinprognoser: "Swedish forecasts: Lavinprognoser",
+    icons: "Icons: European Avalanche Warning Services",
+    pagesHeading: "Pages",
     faq: "Frequently asked questions",
     privacy: "Privacy and cookies",
     salesConditions: "Terms of sale",
     sourceCode: "Source code",
-    socialHeading: "Social media",
+    softwareLicenses: "Software licenses",
+    additionalLicenses: "More licenses",
     disclaimer:
       "Use the forecasts and underlying data at your own risk. Errors and omissions may occur. The forecast is an aid, not a guarantee. Always make your own assessments. Adjust your personal risk in exposed terrain by choosing where, when and how you travel. The forecasts are regional and based on available observations and weather forecasts. Conditions can be complex and may differ from what is forecast. Neither NVE nor Dag Stuan guarantees that the information is up to date and they are not responsible for data that may be incorrect or misleading.",
   },
   buttons: {
     vipps: {
-      continueWith: "Continue with",
       buySubscriptionWith: "Buy subscription with",
       goTo: "Go to",
     },
@@ -395,6 +294,8 @@ const en = {
   error: {
     title: "Oops!",
     unexpected: "Sorry, an unexpected error has occurred.",
+    notFound: "We couldn't find the page you were looking for.",
+    backHome: "Go to the front page",
   },
   seo: seoEn,
   admin: {
@@ -418,13 +319,10 @@ const sv = {
   },
   languageSwitcher: {
     label: "Språk",
-    norwegian: "NO",
-    english: "EN",
-    swedish: "SV",
   },
   nav: {
-    iconAlt: "Lavinvarningsikon",
-    shortTitle: "Skredvarsel",
+    menu: "Meny",
+    buy: "Köp",
     title: "Skredvarsel for Garmin",
     login: "Logga in",
     admin: "Admin",
@@ -434,75 +332,27 @@ const sv = {
   ciqStore: {
     downloadOn: "Hämta på",
   },
-  frontPage: {
-    heroLine1: "Lavinvarningar för Garmin-klockor.",
-    heroLine2: "Uppdaterade och tillgängliga medan du är ute på tur.",
-    priceValue: "30 NOK",
-    priceUnit: "/år",
-    buySubscription: "Köp abonnemang",
-    paymentMethodVipps: "Vipps",
-    paymentMethodCard: "Kort",
-    paymentMethodApplePay: "Apple Pay",
-    paymentMethodGooglePay: "Google Pay",
-  },
-  features: {
-    norwayAndSweden: {
-      heading: "Norge och Sverige",
-      text: "Lavinvarningar för alla varningsregioner i Norge och Sverige.",
-    },
-    dataField: {
-      heading: "Datafält",
-      text: "Lägg till datafältet i aktiviteten och följ varningen under turen.",
-    },
-    glance: {
-      heading: "Översikt",
-      text: "Se en tidslinje med faranivåer för en region tillsammans med dina andra widgets.",
-    },
-    timelines: {
-      heading: "Tidslinjer",
-      text: "Tidslinjer med faranivåer över tid för dina valda regioner.",
-    },
-    textForecast: {
-      heading: "Textprognos",
-      text: "En textprognos med mer detaljerad information om faranivån för den aktuella dagen.",
-    },
-    avalancheProblems: {
-      heading: "Lavinproblem",
-      text: "Se alla rapporterade lavinproblem för dagen.",
-    },
-    mountainWeather: {
-      heading: "Fjällväder",
-      text: "Läs om vind, nederbörd och temperatur i fjällen i den detaljerade lavinprognosen.",
-    },
-    snowpackHistory: {
-      heading: "Snötäckets historik",
-      text: "Se hur snötäcket har förändrats, direkt på klockan.",
-    },
-    offline: {
-      alt: "Skredvarsel for Garmin",
-      heading: "Tillgänglig offline",
-      text: "Appen synkroniserar lavinvarningar för alla valda regioner varje timme. Varningen är fortfarande tillgänglig även när du är ute utan täckning eller utan mobilen.",
-    },
-  },
+  frontPage: frontPageSv,
   footer: {
     owner: "Dag Stuan",
-    sourcesPrefix: "Varningar från lavinvarningstjänsterna i Norge (",
-    sourcesMiddle: ") och Sverige (",
-    sourcesSuffix: ")",
-    iconsPrefix: "Ikoner från ",
-    iconsLinkLabel: "European Avalanche Warning Services.",
-    aboutHeading: "Om",
+    tagline:
+      "Lavinvarningar från Varsom och Lavinprognoser, på din Garmin-klocka.",
+    sourcesHeading: "Källor",
+    varsom: "Norska varningar: Varsom",
+    lavinprognoser: "Svenska varningar: Lavinprognoser",
+    icons: "Ikoner: European Avalanche Warning Services",
+    pagesHeading: "Sidor",
     faq: "Vanliga frågor",
     privacy: "Integritet och kakor",
     salesConditions: "Köpvillkor",
     sourceCode: "Källkod",
-    socialHeading: "Sociala medier",
+    softwareLicenses: "Programvarulicenser",
+    additionalLicenses: "Fler licenser",
     disclaimer:
       "Använd varningarna och underlaget på egen risk. Fel och brister kan förekomma. Varningen är ett hjälpmedel, inte en garanti. Gör alltid dina egna bedömningar. Anpassa din egen risk i utsatt terräng genom att välja var, när och hur du rör dig. Varningarna är regionala och bygger på tillgängliga observationer och väderprognoser. Förhållandena kan vara komplexa och avvika från det som varnas för. Varken NVE eller Dag Stuan garanterar att informationen är uppdaterad och ansvarar inte för data som kan vara felaktiga eller missvisande.",
   },
   buttons: {
     vipps: {
-      continueWith: "Fortsätt med",
       buySubscriptionWith: "Köp abonnemang med",
       goTo: "Gå till",
     },
@@ -588,6 +438,8 @@ const sv = {
   error: {
     title: "Oops!",
     unexpected: "Tyvärr uppstod ett oväntat fel.",
+    notFound: "Vi hittade inte sidan du letade efter.",
+    backHome: "Till startsidan",
   },
   seo: seoSv,
   admin: {
