@@ -47,7 +47,7 @@ function removeDetailedWarningTexts(warnings as Array) as Array {
   for (var i = 0; i < warnings.size(); i++) {
     var warning = warnings[i];
     if (
-      warning instanceof Dictionary &&
+      warning instanceof Lang.Dictionary &&
       warning.hasKey("mountainWeather")
     ) {
       texts[i] = [

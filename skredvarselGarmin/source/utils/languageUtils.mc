@@ -1,6 +1,5 @@
 import Toybox.Lang;
 
-using Toybox.Application;
 using Toybox.Application.Properties;
 
 (:glance)
@@ -20,9 +19,9 @@ function getUseWatchLanguage() as Boolean {
 function getOrLoadResourceString(
   defaultString as String,
   resourceRef as Symbol
-) {
+) as String {
   if ($.getUseWatchLanguage() == true) {
-    return Application.loadResource($.Rez.Strings[resourceRef]);
+    return $.loadResource($.Rez.Strings[resourceRef]) as String;
   }
 
   return defaultString;

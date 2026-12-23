@@ -8,7 +8,7 @@ using Toybox.Communications as Comm;
 // This view is for when we have the watch in the database, but
 // the watch is not subscribed.
 class InactiveSubscriptionView extends Ui.View {
-  private var _textArea as Ui.TextArea?;
+  private var _textArea as Ui.Drawable?;
   private var _checkSubscriptionTimer as Timer.Timer?;
   private var _numRetries as Number = 0;
   private var _maxRetries = 120;
@@ -31,16 +31,11 @@ class InactiveSubscriptionView extends Ui.View {
       :SeenWatchInactiveSubscription
     );
 
-    _textArea = new Ui.TextArea({
-      :text => text,
-      :color => Gfx.COLOR_WHITE,
-      :font => [Gfx.FONT_MEDIUM, Gfx.FONT_SMALL, Gfx.FONT_XTINY],
-      :locX => Ui.LAYOUT_HALIGN_CENTER,
-      :locY => Ui.LAYOUT_VALIGN_CENTER,
-      :justification => Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER,
-      :width => dc.getWidth() * 0.8,
-      :height => dc.getHeight() * 0.8,
-    });
+    _textArea = $.newCenteredText(dc, text, [
+      Gfx.FONT_MEDIUM,
+      Gfx.FONT_SMALL,
+      Gfx.FONT_XTINY,
+    ]);
   }
 
   function onUpdate(dc as Gfx.Dc) {
