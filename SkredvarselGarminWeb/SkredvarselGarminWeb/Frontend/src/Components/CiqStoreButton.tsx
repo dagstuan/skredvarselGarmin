@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "../lib/utils";
+import { buttonVariants } from "./ui/button";
 
 import ciqLogo from "../assets/ciq_logo.png?w=80&format=webp&as=meta:width;height;src&imagetools";
 
@@ -10,7 +11,6 @@ type CiqStoreButtonProps = {
   className?: string;
 };
 
-// As tall as the large buttons (ui/button.tsx), which it stands next to.
 export const CiqStoreButton = ({ className }: CiqStoreButtonProps) => {
   const { t } = useTranslation();
 
@@ -20,7 +20,8 @@ export const CiqStoreButton = ({ className }: CiqStoreButtonProps) => {
       rel="noopener noreferrer"
       href={ciqStoreUrl}
       className={cn(
-        "inline-flex h-12 w-max items-center gap-2.5 rounded-full bg-white pr-6 pl-2 text-night-900 shadow-lg shadow-night-950/20 ring-1 ring-night-900/10 transition hover:-translate-y-px hover:shadow-xl focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none",
+        buttonVariants({ variant: "outline", size: "lg" }),
+        "border-night-900/10 pl-2 text-foreground shadow-sm",
         className,
       )}
     >
