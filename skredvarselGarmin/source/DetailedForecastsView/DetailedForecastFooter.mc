@@ -52,8 +52,7 @@ public class DetailedForecastFooter {
     dc as Gfx.Dc,
     publishedTime as String
   ) as Void {
-    var icon =
-      Ui.loadResource($.Rez.Drawables.UpdatedIcon) as Ui.BitmapResource;
+    var icon = $.loadResource($.Rez.Drawables.UpdatedIcon) as Ui.BitmapResource;
     _updatedIcon = icon;
 
     var publishedMoment = $.parseDate(publishedTime);

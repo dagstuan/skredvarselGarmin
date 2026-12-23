@@ -23,7 +23,7 @@ function requestBackgroundFetchNow() as Void {
   }
   try {
     Background.registerForTemporalEvent(new Time.Moment(at));
-  } catch (ex) {
+  } catch (ex instanceof Lang.Exception) {
     if ($.Debug) {
       $.log("Couldn't start the background fetch: " + ex.getErrorMessage());
     }

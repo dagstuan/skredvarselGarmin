@@ -35,11 +35,7 @@ function hasSpareGraphicsMemory(numScreens as Number) as Boolean {
   var bitmaps = [];
   try {
     for (var i = 0; i < numScreens; i++) {
-      var bitmap = $.newBufferedBitmap(options);
-      if (bitmap == null) {
-        return false;
-      }
-      bitmaps.add(bitmap);
+      bitmaps.add($.newBufferedBitmap(options));
     }
   } catch (ex) {
     return false;

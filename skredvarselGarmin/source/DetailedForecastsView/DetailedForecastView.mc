@@ -19,6 +19,9 @@ typedef DetailedForecastViewSettings as {
 class DetailedForecastView extends Ui.View {
   private const TICK_DURATION = 100;
 
+  // Watches without drag events leave out what's marked hasDrag (see
+  // monkey.jungle).
+  (:hasDrag)
   private enum DragMode {
     DRAG_MODE_NONE,
     DRAG_MODE_UNDECIDED,
@@ -26,13 +29,16 @@ class DetailedForecastView extends Ui.View {
     DRAG_MODE_SIDEWAYS,
   }
   // Movement before a drag counts as horizontal or vertical.
+  (:hasDrag)
   private const DRAG_SLOP = 8;
   // Releasing a sideways drag at least this fast, in screens per second,
   // flicks to the next or previous page, even if it wasn't dragged far
   // enough.
+  (:hasDrag)
   private const FLICK_SPEED = 1.5;
   // The speed of a drag is measured over at least this long. Drag events
   // can come only a millisecond apart, too close to measure speed between.
+  (:hasDrag)
   private const DRAG_SPEED_SAMPLE_MS = 100;
   // How long nothing must be touched before the neighbouring days are built.
   private const NEIGHBOUR_IDLE_MS = 500;
@@ -62,11 +68,17 @@ class DetailedForecastView extends Ui.View {
   // Touch dragging, see onDrag. Where the text was scrolled when the drag
   // started on it, from 0 at the top to 1 at the bottom. Null if the drag
   // didn't start on text that scrolls.
+  (:hasDrag)
   private var _dragStartScrollPosition as Float? = null;
+  (:hasDrag)
   private var _dragMode as Number = DRAG_MODE_NONE;
+  (:hasDrag)
   private var _dragStartX as Numeric = 0;
+  (:hasDrag)
   private var _dragStartY as Numeric = 0;
+  (:hasDrag)
   private var _lastDragX as Numeric = 0;
+  (:hasDrag)
   private var _lastDragY as Numeric = 0;
   // Whether the latest touch dragged the text. A vertical swipe then
   // doesn't change day. Not reset when the drag stops, since the swipe can
@@ -74,11 +86,16 @@ class DetailedForecastView extends Ui.View {
   private var _isLatestTouchDraggingText as Boolean = false;
   // Where the finger was at two earlier times, at least
   // DRAG_SPEED_SAMPLE_MS apart, to measure how fast it moves sideways.
+  (:hasDrag)
   private var _dragSampleX as Numeric = 0;
+  (:hasDrag)
   private var _dragSampleTime as Number = 0;
+  (:hasDrag)
   private var _previousDragSampleX as Numeric = 0;
+  (:hasDrag)
   private var _previousDragSampleTime as Number = 0;
   // Whether the drag was claimed from its start, see onDrag.
+  (:hasDrag)
   private var _isDragClaimed as Boolean = false;
   // When the finger last moved or swiped the pages sideways.
   private var _lastSidewaysDragTime as Number?;
@@ -442,7 +459,7 @@ class DetailedForecastView extends Ui.View {
   private function setupDangerLevel(dc as Gfx.Dc) {
     var dangerLevel = _warning["dangerLevel"];
     var icon =
-      Ui.loadResource($.getIconResourceForDangerLevel(dangerLevel)) as
+      $.loadResource($.getIconResourceForDangerLevel(dangerLevel)) as
       Ui.BitmapResource;
 
     _dangerLevelIcon = icon;
@@ -518,6 +535,7 @@ class DetailedForecastView extends Ui.View {
   // vertical drags are left to the swipe, which changes day. Horizontal drags
   // move the pages of the forecast sideways. Returns whether the drag was
   // handled.
+  (:hasDrag)
   public function onDrag(evt as Ui.DragEvent) as Boolean {
     var coordinates = evt.getCoordinates();
     var x = coordinates[0];
@@ -638,6 +656,7 @@ class DetailedForecastView extends Ui.View {
   // right, otherwise 0. moved is how far the finger moved left over the last
   // 100 to 200 ms, or since the start of a shorter drag, and screenSize the
   // width of the screen.
+  (:hasDrag)
   private function getFlick(
     moved as Numeric,
     screenSize as Numeric,
@@ -653,6 +672,7 @@ class DetailedForecastView extends Ui.View {
     return 0;
   }
 
+  (:hasDrag)
   private function decideDragMode(x as Numeric, y as Numeric) as Void {
     var dx = x - _dragStartX;
     var dy = y - _dragStartY;

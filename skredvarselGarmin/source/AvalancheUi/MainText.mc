@@ -109,7 +109,7 @@ module AvalancheUi {
     private function setupBufferedBitmaps(dc as Gfx.Dc) {
       if (_hasEmergencyWarning) {
         _emergencyWarningIcon =
-          Ui.loadResource($.Rez.Drawables.EmergencyWarningIcon) as
+          $.loadResource($.Rez.Drawables.EmergencyWarningIcon) as
           Ui.BitmapResource;
 
         _emergencyWarningIconWidth = _emergencyWarningIcon.getWidth();

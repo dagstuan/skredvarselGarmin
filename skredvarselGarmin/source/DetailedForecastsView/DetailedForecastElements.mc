@@ -131,7 +131,7 @@ public class DetailedForecastElements {
   private var _target as Number = 0;
   private var _isAnimating as Boolean = false;
   // The page being moved to, wrapped around.
-  private var _currentPage = 0;
+  private var _currentPage as Number = 0;
   private var _numElements as Number;
 
   // Built when first needed, see getElement.
@@ -493,12 +493,9 @@ public class DetailedForecastElements {
     }
   }
 
-  function getMainText() {
-    var mainText = _warning["mainText"];
-
-    if (mainText == null) {
-      mainText = "";
-    }
+  function getMainText() as String {
+    var text = _warning["mainText"] as String?;
+    var mainText = text != null ? text : "";
 
     // Remove all spaces from the end.
     var length = mainText.length();

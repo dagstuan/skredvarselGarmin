@@ -1,5 +1,4 @@
 using Toybox.Activity;
-using Toybox.Weather;
 using Toybox.Lang;
 
 using Toybox.Application.Storage;
@@ -69,7 +68,7 @@ function findLocation() as [ Lang.Double, Lang.Double ]? {
   // Get Location from Garmin Weather
   if (Toybox has :Weather) {
     try {
-      var w = Weather.getCurrentConditions();
+      var w = Toybox.Weather.getCurrentConditions();
       if (w != null && w.observationLocationPosition != null) {
         var weatherTime =
           w.observationTime != null ? w.observationTime.value() : null;
@@ -108,7 +107,8 @@ function findLocation() as [ Lang.Double, Lang.Double ]? {
 
   // Get Location from Activity
   var lastActivity = Activity.getActivityInfo();
-  if (lastActivity != null) {
+  // Never null according to the documentation, but checked in any case.
+  if (lastActivity instanceof Activity.Info) {
     var lastLocationTime = $.getLastLocationTime();
 
     if (
@@ -140,8 +140,9 @@ function findLocation() as [ Lang.Double, Lang.Double ]? {
 (:glance)
 function getLastKnownPosition() as [ Lang.Double, Lang.Double, Lang.Number ]? {
   var info = Position.getInfo();
+  // Never null according to the documentation, but checked in any case.
   if (
-    info == null ||
+    !(info instanceof Position.Info) ||
     info.position == null ||
     info.when == null ||
     info.accuracy == Position.QUALITY_NOT_AVAILABLE

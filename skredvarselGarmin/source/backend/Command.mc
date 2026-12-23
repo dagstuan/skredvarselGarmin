@@ -94,12 +94,12 @@ class QueuedWebRequestDelegate extends WebRequestDelegate {
 }
 
 class WebRequestCommand {
-  var _next;
-  var _queue;
+  var _next as WebRequestCommand?;
+  var _queue as CommandExecutor?;
   var highPriority as Boolean;
-  private var _path;
-  private var _storageKey;
-  private var _callback;
+  private var _path as String;
+  private var _storageKey as String?;
+  private var _callback as WebRequestDelegateCallback?;
 
   function initialize(
     path as String,

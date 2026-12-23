@@ -7,7 +7,7 @@ using Toybox.Time;
 function getDetailedWarningsForRegion(regionId as String) as Array? {
   var cacheKey = $.getDetailedWarningsCacheKeyForRegion(regionId);
 
-  return Storage.getValue(cacheKey);
+  return Storage.getValue(cacheKey) as Array?;
 }
 
 (:background)

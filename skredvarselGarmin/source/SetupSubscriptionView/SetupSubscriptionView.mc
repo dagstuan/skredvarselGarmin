@@ -31,7 +31,7 @@ class SetupSubscriptionView extends Ui.View {
   private var _firstShow as Boolean = true;
   private var _loadingView as LoadingView?;
   private var _requestFailed as Boolean;
-  private var _failedTextArea as Ui.TextArea?;
+  private var _failedTextArea as Ui.Drawable?;
   private var _retryTimer as Timer.Timer?;
 
   private var _numRetries as Number = 0;
@@ -56,19 +56,14 @@ class SetupSubscriptionView extends Ui.View {
     dc.clear();
     if (_requestFailed) {
       if (_failedTextArea == null) {
-        _failedTextArea = new Ui.TextArea({
-          :text => $.getOrLoadResourceString(
+        _failedTextArea = $.newCenteredText(
+          dc,
+          $.getOrLoadResourceString(
             "Fikk ikke til å sjekke for abonnement. Prøv å koble til telefonen på nytt.",
             :FailedToCheckForSubscription
           ),
-          :color => Gfx.COLOR_WHITE,
-          :font => [Gfx.FONT_SMALL, Gfx.FONT_XTINY],
-          :locX => Ui.LAYOUT_HALIGN_CENTER,
-          :locY => Ui.LAYOUT_VALIGN_CENTER,
-          :justification => Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER,
-          :width => dc.getWidth() * 0.8,
-          :height => dc.getHeight() * 0.8,
-        });
+          [Gfx.FONT_SMALL, Gfx.FONT_XTINY]
+        );
       }
 
       _failedTextArea.draw(dc);

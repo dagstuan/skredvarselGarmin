@@ -94,9 +94,9 @@ function isSameSimpleForecast(
 
   var warningsA = a;
   var warningsB = b;
-  if (a instanceof Dictionary) {
+  if (a instanceof Lang.Dictionary) {
     if (
-      !(b instanceof Dictionary) ||
+      !(b instanceof Lang.Dictionary) ||
       !$.equalsNullable(a["regionId"], (b as Dictionary)["regionId"])
     ) {
       return false;
@@ -220,7 +220,7 @@ function getRegionNames(regionId as String or Number) as [String, String] {
   var key = ";" + (isSwedish ? $.getSwedishNumericRegionId(id) : id) + "=";
 
   var names =
-    Application.loadResource(
+    $.loadResource(
       isSwedish
         ? Rez.Strings.SwedishRegionNames
         : Rez.Strings.NorwegianRegionNames
@@ -238,6 +238,15 @@ function getRegionNames(regionId as String or Number) as [String, String] {
     names.substring(0, separator),
     names.substring(separator + 1, names.length()),
   ];
+}
+
+// Loads something from Rez. All of them go through here since the editor's
+// analysis takes the ids in Rez for symbols. Ui.loadResource and not
+// Application.loadResource, which needs API level 3.1: one gpsmap66 variant is
+// on 3.0.
+(:glance)
+function loadResource(id as ResourceId or Symbol) as Ui.Resource {
+  return Ui.loadResource(id as ResourceId);
 }
 
 (:background)
@@ -302,8 +311,11 @@ function arrayContainsString(arr as Array<String>, str as String) {
 }
 
 (:background)
-function removeStringFromArray(currArray as Array<String>, value as String) {
-  var newArray = [];
+function removeStringFromArray(
+  currArray as Array<String>,
+  value as String
+) as Array<String> {
+  var newArray = [] as Array<String>;
   for (var i = 0; i < currArray.size(); i++) {
     var elem = currArray[i];
     if (!elem.equals(value)) {
@@ -365,7 +377,7 @@ public function log(message as String) {
 var halfWidthDangerLevelIcon = null;
 function getHalfWidthDangerLevelIcon() {
   if ($.halfWidthDangerLevelIcon == null) {
-    var level2 = Ui.loadResource($.Rez.Drawables.Level2) as Ui.BitmapResource;
+    var level2 = $.loadResource($.Rez.Drawables.Level2) as Ui.BitmapResource;
     $.halfWidthDangerLevelIcon = level2.getWidth() / 2;
   }
   return $.halfWidthDangerLevelIcon;
@@ -518,21 +530,21 @@ public function getDateIndexForDetailedWarnings(
   return -1;
 }
 
+// With the options Graphics.createBufferedBitmap takes. Throws an exception if
+// there's no memory for it.
 (:glance)
 public function newBufferedBitmap(
-  options as
-    {
-      :width as Number,
-      :height as Number,
-      :palette as Array<Graphics.ColorType>,
-      :colorDepth as Number,
-      :bitmapResource as Ui.BitmapResource,
-      :alphaBlending as Graphics.AlphaBlending,
-    }
-) {
-  return Graphics has :createBufferedBitmap
-    ? Graphics.createBufferedBitmap(options).get()
-    : new Graphics.BufferedBitmap(options);
+  options as Dictionary
+) as Graphics.BufferedBitmap {
+  if (!(Graphics has :createBufferedBitmap)) {
+    return new Graphics.BufferedBitmap(options);
+  }
+  // get() is documented to return null if it fails.
+  var bitmap = Graphics.createBufferedBitmap(options).get();
+  if (bitmap == null) {
+    throw new Lang.OperationNotAllowedException("No memory for the bitmap");
+  }
+  return bitmap as Graphics.BufferedBitmap;
 }
 
 (:glance)

@@ -8,7 +8,7 @@ using Toybox.Communications as Comm;
 // This view is for when we have never seen the watch before.
 // Display a watchKey and redirect to web.
 class AddWatchView extends Ui.View {
-  private var _textArea as Ui.TextArea?;
+  private var _textArea as Ui.Drawable?;
   private var _checkAddWatchTimer as Timer.Timer?;
   private var _addWatchKey as String;
   private var _numRetries as Number = 0;
@@ -36,16 +36,11 @@ class AddWatchView extends Ui.View {
       _addWatchKey,
     ]);
 
-    _textArea = new Ui.TextArea({
-      :text => text,
-      :color => Gfx.COLOR_WHITE,
-      :font => [Gfx.FONT_MEDIUM, Gfx.FONT_SMALL, Gfx.FONT_XTINY],
-      :locX => Ui.LAYOUT_HALIGN_CENTER,
-      :locY => Ui.LAYOUT_VALIGN_CENTER,
-      :justification => Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER,
-      :width => dc.getWidth() * 0.8,
-      :height => dc.getHeight() * 0.8,
-    });
+    _textArea = $.newCenteredText(dc, text, [
+      Gfx.FONT_MEDIUM,
+      Gfx.FONT_SMALL,
+      Gfx.FONT_XTINY,
+    ]);
   }
 
   function onUpdate(dc as Gfx.Dc) {

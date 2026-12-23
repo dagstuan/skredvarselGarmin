@@ -5,7 +5,7 @@
   "author": "Dag Stuan",
   "license": "ISC",
   "devDependencies": {
-    "@markw65/prettier-plugin-monkeyc": "^1.0.44",
-    "prettier": "^2.8.4"
+    "@markw65/prettier-plugin-monkeyc": "^1.0.71",
+    "prettier": "^3.10.3"
   }
 }
