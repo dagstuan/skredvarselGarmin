@@ -2,6 +2,11 @@ project.manifest = manifest.xml
 
 base.sourcePath = source
 
+# The region names are the same in every language. Listed for each one, since
+# the compiler otherwise warns that they're missing.
+base.lang.nob = resources-nob;resources/regionNames.xml
+base.lang.swe = resources-swe;resources/regionNames.xml
+
 approachs50.resourcePath = $(base.resourcePath);resources-complications;resources-h56
 approachs7042mm.resourcePath = $(base.resourcePath);resources-complications;resources-h60
 approachs7047mm.resourcePath = $(base.resourcePath);resources-complications;resources-h70
