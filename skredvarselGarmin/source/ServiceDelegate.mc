@@ -14,6 +14,8 @@ class ServiceDelegate extends System.ServiceDelegate {
 
   private var _reloadQueue as Array<[String, Numeric]> = [];
   private var _currentData as [String, Numeric]?;
+  // Whether this run has stored anything new.
+  private var _hasStored as Boolean = false;
 
   public function initialize() {
     ServiceDelegate.initialize();
@@ -21,10 +23,8 @@ class ServiceDelegate extends System.ServiceDelegate {
 
   public function onTemporalEvent() as Void {
     // Here and at the app start rather than in onStart, which also runs
-    // for the glance. Before anything that can exit early, so the glance
-    // gets its section even when the reload is skipped.
+    // for the glance.
     $.resetStorageCacheIfRequired();
-    $.ensureGlanceSection();
 
     if ($.Debug) {
       $.log(
@@ -32,33 +32,20 @@ class ServiceDelegate extends System.ServiceDelegate {
       );
     }
 
-    if ($.getEnableBackgroundFetching() == false) {
-      if ($.Debug) {
-        $.log("Background fetching disabled. Removing temporal event.");
-      }
-
-      Background.deleteTemporalEvent();
-      Background.exit(false);
+    // Here, so the next run doesn't depend on the app or the glance being
+    // opened after this one, and the glance doesn't have to register it.
+    if (!$.scheduleBackgroundFetch(false)) {
+      $.ensureGlanceSection();
+      Background.exit(null);
       return;
     }
-
-    if ($.getHasSubscription() == false) {
-      if ($.Debug) {
-        $.log("No subscription detected. Not reloading.");
-      }
-
-      Background.exit(false);
-      return;
-    }
-
-    $.updateComplicationIfExists();
 
     if ($.canMakeWebRequest() == false) {
       if ($.Debug) {
         $.log("No connection available. Skipping reload.");
       }
 
-      Background.exit(false);
+      finish();
       return;
     }
 
@@ -102,7 +89,8 @@ class ServiceDelegate extends System.ServiceDelegate {
     }
 
     if (responseCode == 200) {
-      if (responseCode == 200 && _currentData[0].equals(LOCATION_QUEUE_ID)) {
+      _hasStored = true;
+      if (_currentData[0].equals(LOCATION_QUEUE_ID)) {
         var locationRegionId = (data as LocationAvalancheForecast)[
           "regionId"
         ].toString();
@@ -120,14 +108,23 @@ class ServiceDelegate extends System.ServiceDelegate {
       }
 
       _currentData = null;
-
-      var reloadedNextRegion = reloadNextRegion();
-      if (reloadedNextRegion == false) {
-        Background.exit(true);
-      }
+      reloadNextRegion();
     } else {
-      Background.exit(false);
+      finish();
     }
+  }
+
+  // Ends the run. The glance and app are only told when something was stored:
+  // null leaves an earlier run's message for them in place.
+  private function finish() as Void {
+    if (!_hasStored) {
+      // Otherwise it was written with the first forecast.
+      $.ensureGlanceSection();
+    }
+    // Once, from the forecast just fetched. Also when nothing was: the stored
+    // forecast may have another danger level today than at the last run.
+    $.updateComplicationIfExists();
+    Background.exit(_hasStored ? true : null);
   }
 
   protected function loadDetailedWarningsForRegion() {
@@ -161,15 +158,21 @@ class ServiceDelegate extends System.ServiceDelegate {
     );
   }
 
-  private function reloadNextRegion() as Boolean {
-    if (_reloadQueue.size() > 0) {
+  // Requests the next forecast in the queue, or ends the run when it's empty.
+  private function reloadNextRegion() as Void {
+    while (_reloadQueue.size() > 0) {
       _currentData = _reloadQueue[0];
       _reloadQueue = _reloadQueue.slice(1, null);
 
       var regionId = _currentData[0];
 
       if (regionId.equals(LOCATION_QUEUE_ID)) {
-        $.loadSimpleForecastForLocation(method(:onReloadedRegion), false);
+        if (
+          !$.loadSimpleForecastForLocation(method(:onReloadedRegion), false)
+        ) {
+          // The watch doesn't know where it is: go on with the regions.
+          continue;
+        }
       } else if (_currentData[1] == 1) {
         loadDetailedWarningsForRegion();
       } else {
@@ -179,10 +182,9 @@ class ServiceDelegate extends System.ServiceDelegate {
           false
         );
       }
-
-      return true;
+      return;
     }
 
-    return false;
+    finish();
   }
 }

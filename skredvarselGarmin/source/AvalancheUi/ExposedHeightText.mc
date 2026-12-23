@@ -75,12 +75,23 @@ module AvalancheUi {
       }
     }
 
-    public function onTick() as Void {
+    public function onTick() as Boolean {
+      var moved = false;
       for (var i = 0; i < _scrollingTexts.size(); i++) {
-        if (_scrollingTexts[i] != null) {
-          _scrollingTexts[i].onTick();
+        if (_scrollingTexts[i] != null && _scrollingTexts[i].onTick()) {
+          moved = true;
         }
       }
+      return moved;
+    }
+
+    public function isScrolling() as Boolean {
+      for (var i = 0; i < _scrollingTexts.size(); i++) {
+        if (_scrollingTexts[i] != null && _scrollingTexts[i].isScrolling()) {
+          return true;
+        }
+      }
+      return false;
     }
 
     public function getWidth() {

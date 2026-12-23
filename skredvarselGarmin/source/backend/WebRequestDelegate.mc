@@ -138,16 +138,15 @@ class WebRequestDelegate {
 
       Storage.deleteValue(_storageKey);
       var dataWithoutTexts = storeTexts(data);
-      Storage.setValue(_storageKey, [dataWithoutTexts, Time.now().value()]);
+      var storedTime = Time.now().value();
+      Storage.setValue(_storageKey, [dataWithoutTexts, storedTime]);
       if (_storageKey.equals($.LOCATION_SIMPLE_FORECAST_KEY)) {
         Storage.setValue(
           $.LOCATION_FORECAST_POSITION_KEY,
           Storage.getValue($.LOCATION_REQUEST_POSITION_KEY)
         );
       }
-      if ($.isGlanceForecastKey(_storageKey)) {
-        $.writeGlanceSection();
-      }
+      $.updateGlanceSection(_storageKey, dataWithoutTexts, storedTime);
     } else if (responseCode == 401) {
       if ($.Debug) {
         $.log("Api responded with 401. No subscription for user.");

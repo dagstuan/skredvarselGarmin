@@ -3,12 +3,26 @@ import Toybox.Lang;
 using Toybox.WatchUi as Ui;
 using Toybox.Graphics as Gfx;
 using Toybox.Time;
-using Toybox.Timer;
 
 // Ids of the forecast list's "Oppdater varsler" and "Velg regioner" items,
 // see ForecastMenuDelegate.onSelect.
 const FORECAST_MENU_REFRESH_ID = "refresh";
 const FORECAST_MENU_EDIT_ID = "edit";
+
+// The list, while something else is shown on top of it.
+var coveredForecastMenu as WeakReference?;
+
+// Lets go of the covered list's bitmaps, when the graphics memory is short.
+// The items on screen are then drawn again when going back to it.
+function releaseForecastListBitmaps() as Void {
+  var menu =
+    $.coveredForecastMenu != null
+      ? $.coveredForecastMenu.get() as ForecastMenu?
+      : null;
+  if (menu != null) {
+    menu.releaseBitmaps(-1);
+  }
+}
 
 public class ForecastMenu extends Ui.CustomMenu {
   private const _marginLeftRightPercent = 0.13;
@@ -16,6 +30,8 @@ public class ForecastMenu extends Ui.CustomMenu {
   // tick (see ForecastMenuItem.prepare), so scrolling to them only copies
   // their bitmaps.
   private const PREPARE_TICK_MS = 100;
+  // Items this far from the selected one can be on screen.
+  private const MAX_VISIBLE_DISTANCE = 2;
 
   private var _existingRegionIds as Array<String> = new [0];
   private var _items as Array<ForecastMenuItem> = [];
@@ -26,9 +42,6 @@ public class ForecastMenu extends Ui.CustomMenu {
   private var _footerTextBitmap as Gfx.BufferedBitmap?;
   // The time in the footer: when the forecast updated longest ago was stored.
   private var _footerTime as Number?;
-
-  private var _prepareTimer as Timer.Timer?;
-  private var _firstFrameTimer as Timer.Timer?;
 
   private var _font = Gfx.FONT_XTINY;
   private var _fontHeight = Gfx.getFontHeight(_font);
@@ -103,11 +116,39 @@ public class ForecastMenu extends Ui.CustomMenu {
     _existingRegionIds = selectedRegionIds;
     startPreparing();
     $.forecastMenu = self;
+    $.coveredForecastMenu = null;
   }
 
   function onHide() {
     stopPreparing();
     $.forecastMenu = null;
+    // Leaves graphics memory for the detailed forecast shown on top of the
+    // list: with ten regions, the items' bitmaps take half of it on a fenix 8.
+    // The ones that will be on screen when going back are kept if there's room
+    // (see releaseForecastListBitmaps), and the others are prepared again then.
+    if ($.hasGraphicsPool()) {
+      $.coveredForecastMenu = self.weak();
+      releaseBitmaps(MAX_VISIBLE_DISTANCE);
+    }
+  }
+
+  // Lets go of the bitmaps of the items further than maxDistance from the
+  // selected one: -1 for all of them.
+  public function releaseBitmaps(maxDistance as Number) as Void {
+    var selected = -1;
+    for (var i = 0; i < _items.size(); i++) {
+      if (_items[i].isFocused()) {
+        selected = i;
+      }
+    }
+    if (selected == -1 && maxDistance >= 0) {
+      return;
+    }
+    for (var i = 0; i < _items.size(); i++) {
+      if ((i - selected).abs() > maxDistance) {
+        _items[i].releaseBitmap();
+      }
+    }
   }
 
   // Fetches the location forecast again, after a GPS fix showed the watch
@@ -123,16 +164,14 @@ public class ForecastMenu extends Ui.CustomMenu {
   // Called when an item is drawn. The first time at launch, the work held
   // back until the list was on screen runs right after this frame.
   public function onItemDrawn() as Void {
-    if (!$.startupWorkDone && _firstFrameTimer == null) {
-      _firstFrameTimer = new Timer.Timer();
-      _firstFrameTimer.start(method(:onFirstFrame), 1, false);
+    if (!$.startupWorkDone && !$.hasAppTick(:firstFrame)) {
+      $.scheduleAppTick(:firstFrame, method(:onFirstFrame), 1, false);
     }
   }
 
   // The complication update, the position check and the items' fetches,
   // after the list's first frame (see runStartupWork).
   public function onFirstFrame() as Void {
-    _firstFrameTimer = null;
     $.runStartupWork();
     for (var i = 0; i < _items.size(); i++) {
       _items[i].startPendingFetch();
@@ -145,17 +184,13 @@ public class ForecastMenu extends Ui.CustomMenu {
   }
 
   private function startPreparing() as Void {
-    if (_prepareTimer == null) {
-      _prepareTimer = new Timer.Timer();
-      _prepareTimer.start(method(:onPrepareTick), PREPARE_TICK_MS, true);
+    if (!$.hasAppTick(self)) {
+      $.scheduleAppTick(self, method(:onPrepareTick), PREPARE_TICK_MS, true);
     }
   }
 
   private function stopPreparing() as Void {
-    if (_prepareTimer != null) {
-      _prepareTimer.stop();
-      _prepareTimer = null;
-    }
+    $.cancelAppTick(self);
   }
 
   // Prepares the next item that isn't, and stops when all are. Waits for the

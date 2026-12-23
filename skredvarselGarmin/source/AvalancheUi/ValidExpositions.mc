@@ -17,85 +17,90 @@ module AvalancheUi {
     private var _font as Ui.FontResource = $.getExpositionsFont();
     private var _fontHeight as Number = Gfx.getFontHeight(_font);
 
-    private var _bufferedBitmap as Gfx.BufferedBitmap;
+    private var _validExpositions as Array<Char>;
+    private var _dangerFillColor as Gfx.ColorType;
+    private var _nonDangerFillColor as Gfx.ColorType;
+
+    // Null if there was no room for it: it's then drawn directly.
+    private var _bufferedBitmap as Gfx.BufferedBitmap?;
 
     public function initialize(settings as ValidExpositionsSettings) {
       _radius = settings[:radius];
+      _dangerFillColor = settings[:dangerFillColor];
+      _nonDangerFillColor = settings[:nonDangerFillColor];
+      _validExpositions = settings[:validExpositions].toCharArray();
+      if (_validExpositions.size() != 8) {
+        throw new SkredvarselGarminException(
+          "Invalid char array for valid expositions."
+        );
+      }
 
       // Cached, see IconCache.
       var key = Lang.format("e|$1$|$2$|$3$|$4$", [
         settings[:validExpositions],
         _radius,
-        settings[:dangerFillColor],
-        settings[:nonDangerFillColor],
+        _dangerFillColor,
+        _nonDangerFillColor,
       ]);
       var cached = $.getCachedIcon(key);
       if (cached != null) {
         _bufferedBitmap = cached;
       } else {
-        _bufferedBitmap = createBufferedBitmap(settings);
-        $.cacheIcon(key, _bufferedBitmap);
+        _bufferedBitmap = $.newPageBitmap({
+          :width => _radius * 2,
+          :height => _radius * 2 + _fontHeight,
+        });
+        if (_bufferedBitmap != null) {
+          drawIcon(_bufferedBitmap.getDc(), 0, 0);
+          $.cacheIcon(key, _bufferedBitmap);
+        }
       }
     }
 
-    private function createBufferedBitmap(
-      settings as ValidExpositionsSettings
-    ) as Gfx.BufferedBitmap {
-      var validExpositions = settings[:validExpositions].toCharArray();
-      var numChars = validExpositions.size();
-      if (numChars != 8) {
-        throw new SkredvarselGarminException(
-          "Invalid char array for valid expositions."
-        );
-      }
-      var dangerFillColor = settings[:dangerFillColor];
-      var nonDangerFillColor = settings[:nonDangerFillColor];
-      var bufferedBitmap = $.newBufferedBitmap({
-        :width => _radius * 2,
-        :height => _radius * 2 + _fontHeight,
-      });
-
-      var bufferedDc = bufferedBitmap.getDc();
-
-      bufferedDc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
-      bufferedDc.drawText(
-        _radius,
-        _fontHeight / 2,
+    private function drawIcon(
+      dc as Gfx.Dc,
+      x0 as Numeric,
+      y0 as Numeric
+    ) as Void {
+      dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+      dc.drawText(
+        x0 + _radius,
+        y0 + _fontHeight / 2,
         _font,
         "N",
         Gfx.TEXT_JUSTIFY_CENTER | Gfx.TEXT_JUSTIFY_VCENTER
       );
 
       if ($.DrawOutlines) {
-        $.drawOutline(bufferedDc, 0, 0, _radius * 2, _radius * 2 + _fontHeight);
+        $.drawOutline(dc, x0, y0, _radius * 2, _radius * 2 + _fontHeight);
       }
 
-      bufferedDc.setPenWidth(_radius);
+      dc.setPenWidth(_radius);
 
-      if (bufferedDc has :setAntiAlias) {
-        bufferedDc.setAntiAlias(true);
+      if (dc has :setAntiAlias) {
+        dc.setAntiAlias(true);
       }
 
       var anglePerChar = 360 / 8;
       var originalStartAngle = 90 + Math.ceil(anglePerChar / 2);
       var startAngle = originalStartAngle;
 
-      var centerX = _radius;
-      var centerY = _radius + _fontHeight;
+      var centerX = x0 + _radius;
+      var centerY = y0 + _radius + _fontHeight;
 
       // Draw cake slices
       for (var i = 0; i < 8; i++) {
-        var currChar = validExpositions[i];
+        var currChar = _validExpositions[i];
 
         var endAngle = (startAngle - anglePerChar) % 360;
 
         if (currChar == '0') {
-          bufferedDc.setColor(nonDangerFillColor, nonDangerFillColor);
+          dc.setColor(_nonDangerFillColor, _nonDangerFillColor);
         } else {
-          bufferedDc.setColor(dangerFillColor, dangerFillColor);
+          dc.setColor(_dangerFillColor, _dangerFillColor);
         }
 
-        bufferedDc.drawArc(
+        dc.drawArc(
           centerX,
           centerY,
           _radius / 2,
@@ -109,8 +114,8 @@ module AvalancheUi {
 
       var lineColor = Gfx.COLOR_BLACK;
 
-      bufferedDc.setPenWidth(1);
-      bufferedDc.setColor(lineColor, lineColor);
+      dc.setPenWidth(1);
+      dc.setColor(lineColor, lineColor);
 
       // draw lines
       startAngle = originalStartAngle;
@@ -119,11 +124,9 @@ module AvalancheUi {
         var start = calcCirclePoint(centerX, centerY, _radius, startAngle);
         var end = calcCirclePoint(centerX, centerY, _radius, endAngle);
 
-        bufferedDc.drawLine(start[0], start[1], end[0], end[1]);
+        dc.drawLine(start[0], start[1], end[0], end[1]);
         startAngle = (startAngle + 45) % 360;
       }
-
-      return bufferedBitmap;
     }
 
     public function getSize() {
@@ -137,7 +140,11 @@ module AvalancheUi {
     public function draw(dc as Gfx.Dc, x0 as Numeric, y0 as Numeric) {
       var Y0 = y0 - _fontHeight;
 
-      dc.drawBitmap(x0, Y0, _bufferedBitmap);
+      if (_bufferedBitmap != null) {
+        dc.drawBitmap(x0, Y0, _bufferedBitmap);
+      } else {
+        drawIcon(dc, x0, Y0);
+      }
     }
   }
 

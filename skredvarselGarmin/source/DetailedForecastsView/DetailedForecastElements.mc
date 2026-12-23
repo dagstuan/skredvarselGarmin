@@ -2,13 +2,17 @@ import Toybox.Lang;
 
 using Toybox.WatchUi as Ui;
 using Toybox.Graphics as Gfx;
+using Toybox.System;
 
 using AvalancheUi;
 
 typedef AvalancheForecastElement as interface {
   function onShow() as Void;
   function onHide() as Void;
-  function onTick() as Void;
+  // Whether it moved and needs drawing again.
+  function onTick() as Boolean;
+  // Whether it has text that scrolls by itself, so it needs ticks while shown.
+  function isScrolling() as Boolean;
   function draw(dc as Gfx.Dc, x0 as Numeric, y0 as Numeric) as Void;
 };
 
@@ -103,9 +107,9 @@ public class DetailedForecastElements {
   private const DRAG_THRESHOLD = 0.25;
   // Only the visible page is built when the view is shown, so changing day
   // is quick. The other pages are built one per frame, nearest first, once
-  // nothing has moved for this many ticks: building one can take longer
-  // than a frame, which would show as jank in a drag or page animation.
-  private const IDLE_TICKS_BEFORE_BUILDING = 4;
+  // nothing has moved for this long: building one can take longer than a
+  // frame, which would show as jank in a drag or page animation.
+  private const IDLE_MS_BEFORE_BUILDING = 400;
 
   private var _warning as DetailedAvalancheWarning;
   private var _warnings as Array<DetailedAvalancheWarning>;
@@ -134,8 +138,8 @@ public class DetailedForecastElements {
   private var _elements as Array<AvalancheForecastElement?>;
   private var _snowpackParts as Array<AvalancheUi.TextSectionPart>;
   private var _weatherParts as Array<AvalancheUi.TextSectionPart>;
-  // Ticks since the pages or the text last moved.
-  private var _idleTicks as Number = 0;
+  // When the pages or the text were last moved by the user.
+  private var _lastMoveTime as Number = System.getTimer();
 
   private var _seeFullForecastText as String =
     $.getForecastLanguage() == 1
@@ -172,13 +176,73 @@ public class DetailedForecastElements {
     }
   }
 
-  public function onTick() {
-    _idleTicks = _isAnimating || isMoving() ? 0 : _idleTicks + 1;
+  // The pages opened again (see park): from the top, like when built.
+  public function onShow() as Void {
+    _lastMoveTime = System.getTimer();
+    _isAnimating = false;
+    _target = _currentPage;
+    position = _currentPage.toFloat();
+    var element = _elements[_currentPage];
+    if (element != null) {
+      element.onShow();
+    }
+  }
+
+  // Goes back to the first page and lets go of the others, to be kept while
+  // another day is shown: a day always opens on its first page.
+  public function park() as Void {
+    finishAnimation();
+    _isAnimating = false;
+    _currentPage = 0;
+    _target = 0;
+    position = 0.0;
     for (var i = 0; i < _elements.size(); i++) {
-      if (_elements[i] != null) {
-        _elements[i].onTick();
+      var element = _elements[i];
+      if (element != null) {
+        element.onHide();
+        if (i > 0) {
+          _elements[i] = null;
+        } else if (element has :trim) {
+          element.trim();
+        }
       }
     }
+  }
+
+  // Whether something moved and needs drawing again. Only the page shown
+  // scrolls, so the others don't get ticks.
+  public function onTick() as Boolean {
+    var element = _elements[_currentPage];
+    return element != null && element.onTick();
+  }
+
+  // Whether the page shown needs ticks to scroll.
+  public function isScrolling() as Boolean {
+    var element = _elements[_currentPage];
+    return element != null && element.isScrolling();
+  }
+
+  // Whether all pages are built, so drawing again would show the same.
+  public function isPrepared() as Boolean {
+    if (_isAnimating || isMoving()) {
+      return false;
+    }
+    for (var i = 0; i < _elements.size(); i++) {
+      if (_elements[i] == null) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // Whether nothing has moved for so long that there's time to build pages.
+  private function isIdle() as Boolean {
+    var elapsed = System.getTimer() - _lastMoveTime;
+    return (
+      !_isAnimating &&
+      !isMoving() &&
+      (elapsed < 0 || elapsed >= IDLE_MS_BEFORE_BUILDING)
+    );
   }
 
   // Each of these returns the page being moved to.
@@ -199,7 +263,7 @@ public class DetailedForecastElements {
 
   // Moves the pages by dx with the finger, at most one page either way.
   public function dragSidewaysBy(dx as Numeric) as Void {
-    _idleTicks = 0;
+    _lastMoveTime = System.getTimer();
     position = $.clamp(
       position - dx.toFloat() / _fullWidth,
       _target - 1,
@@ -224,7 +288,7 @@ public class DetailedForecastElements {
   // Finishes a running page animation at once, so a drag can start from a
   // page at rest.
   public function finishAnimation() as Void {
-    _idleTicks = 0;
+    _lastMoveTime = System.getTimer();
     if (_isAnimating && Ui has :cancelAllAnimations) {
       Ui.cancelAllAnimations();
     }
@@ -249,7 +313,7 @@ public class DetailedForecastElements {
   // Moves the visible element's text by dy, and pauses its auto scroll for a
   // while.
   public function dragBy(dy as Numeric) as Void {
-    _idleTicks = 0;
+    _lastMoveTime = System.getTimer();
     var element = _elements[_currentPage];
     if (element != null && element has :dragBy) {
       element.dragBy(dy);
@@ -295,11 +359,24 @@ public class DetailedForecastElements {
   // Wraps the position back around once at rest.
   public function onAnimationComplete() as Void {
     _isAnimating = false;
+    _lastMoveTime = System.getTimer();
     if (!isMoving()) {
       _target = _currentPage;
       position = _currentPage.toFloat();
+      trimHiddenPages();
     }
-    Ui.requestUpdate();
+    $.requestUpdateOnce();
+  }
+
+  // Lets go of what hidden pages only need when scrolled: they open from the
+  // top.
+  private function trimHiddenPages() as Void {
+    for (var i = 0; i < _elements.size(); i++) {
+      var element = _elements[i];
+      if (i != _currentPage && element != null && element has :trim) {
+        element.trim();
+      }
+    }
   }
 
   // The page at index, built if it isn't yet. The current page is shown
@@ -372,8 +449,9 @@ public class DetailedForecastElements {
   }
 
   // Builds the page nearest the current one that isn't built yet, the next
-  // before the previous.
+  // before the previous, and asks for the next frame at once.
   private function buildNearestPage(dc as Gfx.Dc) as Void {
+    $.requestUpdateOnce();
     for (var distance = 1; distance <= _numElements / 2; distance++) {
       var next = (_currentPage + distance) % _numElements;
       if (_elements[next] == null) {
@@ -410,11 +488,7 @@ public class DetailedForecastElements {
       }
     }
 
-    if (
-      prepareOffscreen &&
-      _idleTicks >= IDLE_TICKS_BEFORE_BUILDING &&
-      _numElements > 1
-    ) {
+    if (prepareOffscreen && isIdle() && !isPrepared()) {
       buildNearestPage(dc);
     }
   }

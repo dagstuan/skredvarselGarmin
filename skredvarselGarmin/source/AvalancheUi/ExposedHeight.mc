@@ -179,108 +179,94 @@ module AvalancheUi {
   };
 
   public class ExposedHeight {
+    // Null if there was no room for it: it's then drawn directly.
     private var _bufferedBitmap as Gfx.BufferedBitmap?;
     private var _size as Numeric;
+    private var _exposedHeightFill as Number;
+    private var _dangerFillColor as Gfx.ColorType;
+    private var _nonDangerFillColor as Gfx.ColorType;
 
     public function initialize(settings as ExposedHeightSettings) {
       _size = settings[:size];
+      _exposedHeightFill = settings[:exposedHeightFill];
+      _dangerFillColor = settings[:dangerFillColor];
+      _nonDangerFillColor = settings[:nonDangerFillColor];
 
       // Cached, see IconCache.
       var key = Lang.format("h|$1$|$2$|$3$|$4$", [
-        settings[:exposedHeightFill],
+        _exposedHeightFill,
         _size,
-        settings[:dangerFillColor],
-        settings[:nonDangerFillColor],
+        _dangerFillColor,
+        _nonDangerFillColor,
       ]);
       var cached = $.getCachedIcon(key);
       if (cached != null) {
         _bufferedBitmap = cached;
       } else {
-        var bitmap = createBufferedBitmap(
-          _size,
-          settings[:exposedHeightFill],
-          settings[:dangerFillColor],
-          settings[:nonDangerFillColor]
-        );
-        _bufferedBitmap = bitmap;
-        $.cacheIcon(key, bitmap);
+        _bufferedBitmap = $.newPageBitmap({
+          :width => _size,
+          :height => _size,
+        });
+        if (_bufferedBitmap != null) {
+          drawIcon(_bufferedBitmap.getDc(), 0, 0);
+          $.cacheIcon(key, _bufferedBitmap);
+        }
       }
     }
 
-    private static function createBufferedBitmap(
-      size as Numeric,
-      exposedHeightFill as Number,
-      dangerFillColor as Gfx.ColorType,
-      nonDangerFillColor as Gfx.ColorType
-    ) {
-      var bufferedBitmap = $.newBufferedBitmap({
-        :width => size,
-        :height => size,
-      });
-
-      var bufferedDc = bufferedBitmap.getDc();
-
+    private function drawIcon(
+      dc as Gfx.Dc,
+      x0 as Numeric,
+      y0 as Numeric
+    ) as Void {
       if ($.DrawOutlines) {
-        $.drawOutline(bufferedDc, 0, 0, size, size);
+        $.drawOutline(dc, x0, y0, _size, _size);
       }
 
-      bufferedDc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_BLACK);
-      bufferedDc.setPenWidth(1);
+      dc.setPenWidth(1);
 
-      if (bufferedDc has :setAntiAlias) {
-        bufferedDc.setAntiAlias(true);
+      if (dc has :setAntiAlias) {
+        dc.setAntiAlias(true);
       }
 
+      var exposedHeightFill = _exposedHeightFill;
       if (exposedHeightFill == 1) {
-        drawPoly(bufferedDc, getTopHalfPoints(), dangerFillColor, size);
-        drawPoly(bufferedDc, getBottomHalfPoints(), nonDangerFillColor, size);
+        drawPoly(dc, x0, y0, getTopHalfPoints(), true);
+        drawPoly(dc, x0, y0, getBottomHalfPoints(), false);
       } else if (exposedHeightFill == 2) {
-        drawPoly(bufferedDc, getTopHalfPoints(), nonDangerFillColor, size);
-        drawPoly(bufferedDc, getBottomHalfPoints(), dangerFillColor, size);
+        drawPoly(dc, x0, y0, getTopHalfPoints(), false);
+        drawPoly(dc, x0, y0, getBottomHalfPoints(), true);
       } else if (exposedHeightFill >= 3 && exposedHeightFill <= 9) {
         // above=fill 3,5,7,9  mid=fill 3,4,7,8,9  below=fill 3,6,8,9  (see exposedHeightZonesToFill)
         var above = exposedHeightFill == 3 || exposedHeightFill == 5 || exposedHeightFill == 7 || exposedHeightFill == 9;
         var mid   = exposedHeightFill == 3 || exposedHeightFill == 4 || exposedHeightFill == 7 || exposedHeightFill == 8 || exposedHeightFill == 9;
         var below = exposedHeightFill == 3 || exposedHeightFill == 6 || exposedHeightFill == 8 || exposedHeightFill == 9;
-        drawPoly(bufferedDc, getTopTripletPoints(),    above ? dangerFillColor : nonDangerFillColor, size);
-        drawPoly(bufferedDc, getMidTripletPoints(),    mid   ? dangerFillColor : nonDangerFillColor, size);
-        drawPoly(bufferedDc, getBottomTripletPoints(), below ? dangerFillColor : nonDangerFillColor, size);
+        drawPoly(dc, x0, y0, getTopTripletPoints(), above);
+        drawPoly(dc, x0, y0, getMidTripletPoints(), mid);
+        drawPoly(dc, x0, y0, getBottomTripletPoints(), below);
       }
-
-      return bufferedBitmap;
     }
 
-    private static function drawPoly(
+    // Draws points, scaled to the icon's size, with its top left corner at x0,
+    // y0.
+    private function drawPoly(
       dc as Gfx.Dc,
+      x0 as Numeric,
+      y0 as Numeric,
       points as Array<Gfx.Point2D>,
-      color as Gfx.ColorType,
-      size as Numeric
-    ) {
-      dc.setColor(color, color);
-      dc.fillPolygon(calcPoints(points, size));
-    }
-
-    private static function calcPoints(
-      points as Array<Gfx.Point2D>,
-      size as Numeric
-    ) as Array<Gfx.Point2D> {
-      var numPoints = points.size();
-      var ret = new Array<Gfx.Point2D>[numPoints];
+      isDanger as Boolean
+    ) as Void {
+      var scalingFactor = _size / 42.0;
       for (var i = 0; i < points.size(); i++) {
         var point = points[i];
-        ret[i] = calcPoint(point[0], point[1], size);
+        points[i] = [
+          x0 + point[0] * scalingFactor,
+          y0 + point[1] * scalingFactor,
+        ];
       }
-      return ret;
-    }
-
-    private static function calcPoint(
-      x as Numeric,
-      y as Numeric,
-      size as Numeric
-    ) as Gfx.Point2D {
-      var scalingFactor = size / 42.0;
-
-      return [x * scalingFactor, y * scalingFactor];
+      var color = isDanger ? _dangerFillColor : _nonDangerFillColor;
+      dc.setColor(color, color);
+      dc.fillPolygon(points);
     }
 
     public function getSize() {
@@ -288,7 +274,11 @@ module AvalancheUi {
     }
 
     public function draw(dc as Gfx.Dc, x0 as Numeric, y0 as Numeric) {
-      dc.drawBitmap(x0, y0, _bufferedBitmap);
+      if (_bufferedBitmap != null) {
+        dc.drawBitmap(x0, y0, _bufferedBitmap);
+      } else {
+        drawIcon(dc, x0, y0);
+      }
     }
   }
 }

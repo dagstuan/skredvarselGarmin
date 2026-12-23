@@ -70,6 +70,13 @@ module AvalancheUi {
       }
     }
 
+    // See TextSection.trim.
+    public function trim() as Void {
+      if (_mainText != null) {
+        _mainText.trim();
+      }
+    }
+
     // For dragging the main text on touch screens. Null if it doesn't
     // scroll, otherwise how far it is scrolled, from 0 at the top to 1 at the
     // bottom.
@@ -82,14 +89,21 @@ module AvalancheUi {
       _mainText.dragBy(dy);
     }
 
-    public function onTick() as Void {
-      if (_emergencyWarningText != null) {
-        _emergencyWarningText.onTick();
+    public function onTick() as Boolean {
+      var moved =
+        _emergencyWarningText != null && _emergencyWarningText.onTick();
+      if (_mainText != null && _mainText.onTick()) {
+        moved = true;
       }
+      return moved;
+    }
 
-      if (_mainText != null) {
-        _mainText.onTick();
-      }
+    public function isScrolling() as Boolean {
+      return (
+        (_emergencyWarningText != null &&
+          _emergencyWarningText.isScrolling()) ||
+        (_mainText != null && _mainText.isScrolling())
+      );
     }
 
     private function setupBufferedBitmaps(dc as Gfx.Dc) {

@@ -140,7 +140,7 @@ module AvalancheUi {
   // only the tiles around what's visible are kept. Watches without a
   // separate graphics memory pool, or where a tile can't be created, draw
   // the text directly.
-    class TextSection {
+  class TextSection {
     private const TICKS_AT_START_END = 20;
     private const SCROLL_SPEED = 2;
     // Auto scroll pause after the text is dragged on touch screens.
@@ -173,7 +173,7 @@ module AvalancheUi {
     // the height of the text area in whole pixels.
     private var _tiles as Dictionary<Number, Gfx.BufferedBitmap> = {};
     private var _tileHeight as Number;
-    private var _useTiles as Boolean = Gfx has :createBufferedBitmap;
+    private var _useTiles as Boolean = $.hasGraphicsPool();
 
     public function initialize(settings as TextSectionSettings) {
       var dc = settings[:dc];
@@ -233,36 +233,56 @@ module AvalancheUi {
       _ticksPausedAfterDrag = 0;
     }
 
-    // Keeps the tiles, so paging back doesn't draw them again. They're freed
-    // with the page when the day view closes.
+    // Keeps the tiles, since the page is still sliding out (see trim).
     public function onHide() as Void {
       _isVisible = false;
     }
 
-    public function onTick() as Void {
-      if (!_isVisible || _contentHeight <= _height) {
-        return;
+    // Lets go of all tiles but the top one, once the page is hidden: it opens
+    // from the top again.
+    public function trim() as Void {
+      var top = _tiles[0];
+      _tiles = {};
+      if (top != null) {
+        _tiles[0] = top;
+      }
+    }
+
+    // Whether the text is taller than its area, so it needs ticks while it's
+    // shown.
+    public function isScrolling() as Boolean {
+      return _contentHeight > _height;
+    }
+
+    // Returns whether the text moved and needs drawing again: not while it
+    // pauses at either end or after a drag.
+    public function onTick() as Boolean {
+      if (!_isVisible || !isScrolling()) {
+        return false;
       }
 
       if (_ticksPausedAfterDrag > 0) {
         _ticksPausedAfterDrag -= 1;
-        return;
+        return false;
       }
 
-      var atEnd = _contentOffset < _height - _contentHeight;
-      if (atEnd) {
+      if (_contentOffset < _height - _contentHeight) {
         _ticksAtEnd += 1;
-      } else if (_contentOffset == 0 && _ticksAtStart < TICKS_AT_START_END) {
-        _ticksAtStart += 1;
-      } else {
-        _ticksAtStart = 0;
-        _contentOffset -= SCROLL_SPEED;
-      }
-
-      if (atEnd && _ticksAtEnd > TICKS_AT_START_END) {
+        if (_ticksAtEnd <= TICKS_AT_START_END) {
+          return false;
+        }
         _contentOffset = 0;
         _ticksAtEnd = 0;
+        return true;
       }
+
+      if (_contentOffset == 0 && _ticksAtStart < TICKS_AT_START_END) {
+        _ticksAtStart += 1;
+        return false;
+      }
+      _ticksAtStart = 0;
+      _contentOffset -= SCROLL_SPEED;
+      return true;
     }
 
     // For dragging on touch screens. Null if the text doesn't scroll,
@@ -351,24 +371,10 @@ module AvalancheUi {
     }
 
     private function createTile(index as Number) as Gfx.BufferedBitmap? {
-      var tile = null;
-      try {
-        tile = $.newBufferedBitmap({
-          :width => Math.ceil(_width).toNumber(),
-          :height => _tileHeight,
-        });
-      } catch (ex) {
-        return null;
+      var tile = $.newOpaquePageBitmap(_width, _tileHeight);
+      if (tile != null) {
+        drawParts(tile.getDc(), 0, -index * _tileHeight, 0, _tileHeight);
       }
-      if (tile == null) {
-        return null;
-      }
-
-      var tileDc = tile.getDc();
-      if (tileDc has :setAntiAlias) {
-        tileDc.setAntiAlias(true);
-      }
-      drawParts(tileDc, 0, -index * _tileHeight, 0, _tileHeight);
       return tile;
     }
 

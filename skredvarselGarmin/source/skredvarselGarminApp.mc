@@ -7,11 +7,10 @@ using Toybox.Background;
 using Toybox.Time.Gregorian;
 using Toybox.Time;
 using Toybox.Position;
-using Toybox.Timer;
 
 // Starts the background fetch as soon as it may run: background runs must
-// be at least 5 minutes apart. Replaces the regular sync until the next
-// registerTemporalEvent, which onBackgroundData calls after the run.
+// be at least 5 minutes apart. Replaces the regular sync until that run, which
+// registers it again (see ServiceDelegate.onTemporalEvent).
 (:glance)
 function requestBackgroundFetchNow() as Void {
   if ($.getEnableBackgroundFetching() == false) {
@@ -31,6 +30,8 @@ function requestBackgroundFetchNow() as Void {
   }
 }
 
+// Registers the background sync, or removes it. Called when the app starts
+// and when the settings change.
 (:glance)
 function registerTemporalEvent() {
   var monkeyVersion = System.getDeviceSettings().monkeyVersion;
@@ -49,63 +50,57 @@ function registerTemporalEvent() {
     return;
   }
 
-  if ($.getEnableBackgroundFetching() == false) {
+  $.scheduleBackgroundFetch(true);
+}
+
+// Registers the background sync to run regularly, more rarely in the summer. If
+// it has never run and runImmediatelyIfNew is true, registers it to run at once
+// instead: that run then registers the regular one. Removes it, and returns
+// false, if background fetching is off or there's no subscription.
+(:glance,:background)
+function scheduleBackgroundFetch(runImmediatelyIfNew as Boolean) as Boolean {
+  if (
+    $.getEnableBackgroundFetching() == false ||
+    $.getHasSubscription() == false
+  ) {
     if ($.Debug) {
-      $.log("Background fetching disabled. Removing temporal event.");
+      $.log(
+        "Background fetching disabled or no subscription. Removing temporal event."
+      );
     }
 
     Background.deleteTemporalEvent();
-    return;
+    return false;
   }
 
-  if ($.getHasSubscription() == false) {
-    if ($.Debug) {
-      $.log("No subscription detected. Removing temporal event.");
-    }
-    Background.deleteTemporalEvent();
-    return;
-  }
-
-  var lastRunTime = Background.getLastTemporalEventTime();
-
-  if (lastRunTime == null) {
+  if (runImmediatelyIfNew && Background.getLastTemporalEventTime() == null) {
     if ($.Debug) {
       $.log("Background refresh never done. Running immediately.");
     }
 
-    var now = new Time.Moment(Time.now().value());
-    Background.registerForTemporalEvent(now);
-  } else {
-    var today = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+    Background.registerForTemporalEvent(new Time.Moment(Time.now().value()));
+    return true;
+  }
 
-    var refreshIntervalSeconds =
-      today.month > 5 && today.month < 12
-        ? Gregorian.SECONDS_PER_HOUR * 12
-        : Gregorian.SECONDS_PER_HOUR;
-
-    var refreshInterval = new Time.Duration(refreshIntervalSeconds);
-    var registeredEvent = Background.getTemporalEventRegisteredTime();
-    if (
-      registeredEvent == null ||
-      registeredEvent.value() != refreshInterval.value()
-    ) {
-      if ($.Debug) {
-        $.log(
-          Lang.format("Registering temporal event in $1$ seconds", [
-            refreshInterval.value(),
-          ])
-        );
-      }
-
-      Background.registerForTemporalEvent(refreshInterval);
-    } else if ($.Debug) {
+  var month = Gregorian.info(Time.now(), Time.FORMAT_SHORT).month as Number;
+  var refreshInterval =
+    month > 5 && month < 12
+      ? Gregorian.SECONDS_PER_HOUR * 12
+      : Gregorian.SECONDS_PER_HOUR;
+  // A one-shot run is a Moment, whose value is never as small as an interval.
+  var registeredEvent = Background.getTemporalEventRegisteredTime();
+  if (registeredEvent == null || registeredEvent.value() != refreshInterval) {
+    if ($.Debug) {
       $.log(
-        Lang.format("Temporal event already registered in $1$ seconds", [
-          refreshInterval.value(),
+        Lang.format("Registering temporal event every $1$ seconds", [
+          refreshInterval,
         ])
       );
     }
+
+    Background.registerForTemporalEvent(new Time.Duration(refreshInterval));
   }
+  return true;
 }
 
 function getInitialViewAndDelegate() as [Ui.Views, Ui.InputDelegates?] {
@@ -145,7 +140,8 @@ var startupWorkDone as Boolean = false;
 // The forecast list while it's shown, so a GPS fix can refresh its location
 // forecast (see onPosition).
 var forecastMenu as ForecastMenu?;
-var startupTimer as Timer.Timer?;
+// Where the watch is, from a GPS fix not handled yet (see onPosition).
+var gpsPosition as Array?;
 
 // Startup work that doesn't need to be done before the first view is drawn:
 // the complication update and the position check took about 110 ms of the
@@ -157,15 +153,71 @@ function runStartupWork() as Void {
     return;
   }
   $.startupWorkDone = true;
-  if ($.startupTimer != null) {
-    $.startupTimer.stop();
-    $.startupTimer = null;
-  }
+  $.cancelAppTick(:startupWork);
 
   $.updateComplicationIfExists();
-  var app = $.getApp();
-  if (app has :requestGpsFix) {
-    app.requestGpsFix();
+  $.requestGpsFix();
+}
+
+// Global functions rather than the app class's own, which the glance and
+// background processes load too.
+
+// A one-shot GPS fix every time the app starts, since the watch may have
+// moved since the last one. Only in the app: in the glance, the process is
+// closed before a fix arrives. The glance uses the watch's last known
+// position instead (see updateLocationFromGlance).
+function requestGpsFix() as Void {
+  if ($.getUseLocation()) {
+    Position.enableLocationEvents(
+      Position.LOCATION_ONE_SHOT,
+      new Lang.Method($, :onPosition)
+    );
+  }
+}
+
+// The GPS fix, which can come while the user is swiping.
+function onPosition(info as Position.Info) as Void {
+  if (info.position != null) {
+    $.gpsPosition = info.position.toDegrees();
+    $.runWhenIdle(new Lang.Method($, :useGpsPosition));
+  }
+}
+
+// Fetches the location forecast again if the watch has moved about 1 km from
+// where it's for.
+function useGpsPosition() as Void {
+  var position = $.gpsPosition;
+  $.gpsPosition = null;
+  if (position == null) {
+    return;
+  }
+  $.storeOwnPosition([position[0], position[1], Time.now().value()]);
+  var forecastPosition =
+    Application.Storage.getValue($.LOCATION_FORECAST_POSITION_KEY) as Array?;
+  if (!$.hasMovedFrom(forecastPosition, position, 0.01d)) {
+    return;
+  }
+
+  var menu = $.forecastMenu;
+  if (menu != null) {
+    menu.refreshLocationForecast();
+  } else {
+    $.loadSimpleForecastForLocation(
+      new Lang.Method($, :onLocationForecastReceived),
+      true
+    );
+  }
+}
+
+function onLocationForecastReceived(
+  responseCode as Number,
+  data as WebRequestDelegateCallbackData
+) as Void {
+  if (responseCode == 200) {
+    if ($.Debug) {
+      $.log("Received location forecast from server.");
+    }
+    Ui.requestUpdate();
   }
 }
 
@@ -180,8 +232,12 @@ function getAppInitialView(
   $.resetStorageCacheIfRequired();
   $.ensureGlanceSection();
   // In case no view runs it after its first frame (see runStartupWork).
-  $.startupTimer = new Timer.Timer();
-  $.startupTimer.start(new Lang.Method($, :runStartupWork), 2000, false);
+  $.scheduleAppTick(
+    :startupWork,
+    new Lang.Method($, :runStartupWork),
+    2000,
+    false
+  );
 
   if ($.getHasSubscription() == false) {
     if ($.Debug) {
@@ -218,61 +274,14 @@ class skredvarselGarminApp extends Application.AppBase {
   // background process (ServiceDelegate.onTemporalEvent) start instead.
   function onStart(state as Dictionary?) {}
 
-  public function onReceive(
-    responseCode as Number,
-    data as WebRequestDelegateCallbackData
-  ) as Void {
-    if (responseCode == 200) {
-      if ($.Debug) {
-        $.log("Received location forecast from server.");
-      }
-      Ui.requestUpdate();
-    }
-  }
-
-  // The GPS fix: fetches the location forecast again if the watch has moved
-  // about 1 km from where it's for.
-  function onPosition(info as Position.Info) as Void {
-    if (info.position == null) {
-      return;
-    }
-    var degrees = info.position.toDegrees();
-    $.storeOwnPosition([degrees[0], degrees[1], Time.now().value()]);
-    var forecastPosition =
-      Application.Storage.getValue($.LOCATION_FORECAST_POSITION_KEY) as Array?;
-    if (!$.hasMovedFrom(forecastPosition, degrees, 0.01d)) {
-      return;
-    }
-
-    var menu = $.forecastMenu;
-    if (menu != null) {
-      menu.refreshLocationForecast();
-    } else {
-      $.loadSimpleForecastForLocation(method(:onReceive), true);
-    }
-  }
-
-  // A one-shot GPS fix every time the app starts, since the watch may have
-  // moved since the last one. Only in the app: in the glance, the process is
-  // closed before a fix arrives. The glance uses the watch's last known
-  // position instead (see updateLocationFromGlance).
-  function requestGpsFix() as Void {
-    if ($.getUseLocation()) {
-      Position.enableLocationEvents(
-        Position.LOCATION_ONE_SHOT,
-        method(:onPosition)
-      );
-    }
-  }
-
   function getInitialView() as [Ui.Views] or [Ui.Views, Ui.InputDelegates] {
     return $.getAppInitialView(self);
   }
 
   // Kept short, since the glance's first frame holds up scrolling through
-  // the glances. The background sync is registered when the app starts,
-  // after each background run and when the settings change instead, and
-  // the GPS is only used by the app (see requestGpsFix).
+  // the glances. The background sync is registered by itself, when the app
+  // starts and when the settings change instead, and the GPS is only used by
+  // the app (see requestGpsFix).
   (:glance)
   public function getGlanceView() {
     return [new GlanceView()];
@@ -295,9 +304,8 @@ class skredvarselGarminApp extends Application.AppBase {
     return [new ServiceDelegate()];
   }
 
-  // The background process has finished (fetchedData is true if it
-  // reloaded anything). Also called when the app or glance starts after a
-  // background run.
+  // The background process has finished and stored something (fetchedData is
+  // then true). Also called when the app or glance starts after such a run.
   (:glance)
   public function onBackgroundData(
     fetchedData as Application.PersistableType
@@ -312,11 +320,5 @@ class skredvarselGarminApp extends Application.AppBase {
       $.glanceNeedsReload = true;
       Ui.requestUpdate();
     }
-
-    $.registerTemporalEvent();
   }
-}
-
-function getApp() as skredvarselGarminApp {
-  return Application.getApp() as skredvarselGarminApp;
 }

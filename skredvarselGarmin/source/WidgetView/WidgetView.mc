@@ -11,6 +11,9 @@ public class WidgetView extends Ui.View {
   private var _dataAge as Number?;
 
   private var _bufferedBitmap as Gfx.BufferedBitmap?;
+  // The favorite region's danger level today. Kept, since finding it reads
+  // Storage.
+  private var _titleIcon as Ui.BitmapResource?;
 
   private var _width as Number?;
   private var _height as Number?;
@@ -160,6 +163,7 @@ public class WidgetView extends Ui.View {
     _noRegionsSelectedText = null;
     _loadingText = null;
     _bufferedBitmap = null;
+    _titleIcon = null;
   }
 
   private function setForecastDataFromStorage() as Void {
@@ -170,6 +174,9 @@ public class WidgetView extends Ui.View {
     if (data != null) {
       _forecastData = data[0];
       _dataAge = $.getStorageDataAge(data);
+      // Drawn again with the new forecast.
+      _bufferedBitmap = null;
+      _titleIcon = null;
     }
   }
 
@@ -187,10 +194,13 @@ public class WidgetView extends Ui.View {
     dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_BLACK);
     dc.clear();
 
-    var iconResource = $.getIconResourceForForecastMenu();
-    var icon = Ui.loadResource(iconResource);
+    if (_titleIcon == null) {
+      _titleIcon =
+        Ui.loadResource($.getIconResourceForForecastMenu()) as
+        Ui.BitmapResource;
+    }
     var iconX = _width / 2 - $.getHalfWidthDangerLevelIcon();
-    dc.drawBitmap(iconX, 10, icon);
+    dc.drawBitmap(iconX, 10, _titleIcon);
 
     dc.drawText(
       _width / 2,

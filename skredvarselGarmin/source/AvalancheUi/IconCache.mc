@@ -28,6 +28,12 @@ function cacheIcon(key as String, icon as Gfx.BufferedBitmap) as Void {
   $.iconCacheKeys.add(key);
 }
 
+// Lets go of the icons when the graphics memory is full (see newPageBitmap).
+function clearIconCache() as Void {
+  $.iconCache = {};
+  $.iconCacheKeys = [];
+}
+
 // The font for the "N" over the valid expositions, loaded once.
 var expositionsFont as Ui.FontResource?;
 

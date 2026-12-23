@@ -8,6 +8,8 @@ typedef DetailedWarningsViewDelegateSettings as {
 };
 
 class DetailedForecastViewDelegate extends Ui.BehaviorDelegate {
+  private const IGNORE_BACK_AFTER_DRAG_MS = 700;
+
   hidden var _view as DetailedForecastView;
   hidden var _regionId as String;
 
@@ -58,10 +60,26 @@ class DetailedForecastViewDelegate extends Ui.BehaviorDelegate {
   }
 
   public function onDrag(evt as Ui.DragEvent) as Boolean {
+    $.noteUserInput();
     return _view.onDrag(evt);
   }
 
+  public function onKeyPressed(evt as Ui.KeyEvent) as Boolean {
+    if (evt.getKey() == Ui.KEY_ESC) {
+      // The back button, unlike the "back" below.
+      _view.clearSidewaysDragTime();
+    }
+    return false;
+  }
+
+  // Some watches take the end of a sideways drag as "back" too, which closed
+  // the forecast. Ignored right after one.
+  public function onBack() as Boolean {
+    return _view.wasDraggedSidewaysWithin(IGNORE_BACK_AFTER_DRAG_MS);
+  }
+
   public function onSwipe(evt as Ui.SwipeEvent) as Boolean {
+    $.noteUserInput();
     var direction = evt.getDirection();
     if (direction != Ui.SWIPE_LEFT && direction != Ui.SWIPE_RIGHT) {
       return false;
@@ -70,7 +88,10 @@ class DetailedForecastViewDelegate extends Ui.BehaviorDelegate {
     if ($.isLatestTouchDragged) {
       // The pages follow the finger, see DetailedForecastView.onDrag.
       return true;
-    } else if (direction == Ui.SWIPE_LEFT) {
+    }
+
+    _view.noteSidewaysSwipe();
+    if (direction == Ui.SWIPE_LEFT) {
       _view.goToNextVisibleElement();
     } else {
       _view.goToPreviousVisibleElement();
@@ -79,6 +100,7 @@ class DetailedForecastViewDelegate extends Ui.BehaviorDelegate {
   }
 
   public function onKey(evt as Ui.KeyEvent) as Boolean {
+    $.noteUserInput();
     if (Ui.KEY_ENTER == evt.getKey()) {
       _view.goToNextVisibleElement();
       return true;

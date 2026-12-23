@@ -115,12 +115,19 @@ module AvalancheUi {
     private var _dangerLevelWidth = 4;
     private var _hasExposedHeightZones as Boolean = false;
     private var _iconRowWidth as Number = 0;
+    private var _validExpositionsUiSize as Numeric = 0;
+    private var _exposedHeightUiSize as Numeric = 0;
 
     private var _problemTextElement as AvalancheUi.ScrollingText?;
 
     private var _validExpositionsUi as AvalancheUi.ValidExpositions?;
     private var _exposedHeightUi as AvalancheUi.ExposedHeight?;
     private var _exposedHeightTextUi as AvalancheUi.ExposedHeightText?;
+
+    // Everything but texts that scroll, drawn once on black, so dragging and
+    // sliding the page copies one bitmap instead of up to seven. Only on
+    // watches with a graphics memory pool that has room for it.
+    private var _pageBitmap as Gfx.BufferedBitmap?;
 
     public function initialize(settings as AvalancheProblemSettings) {
       var problem = settings[:problem];
@@ -168,6 +175,42 @@ module AvalancheUi {
       _nonDangerFillColor = Gfx.COLOR_LT_GRAY;
 
       setupUiElements(settings[:dc]);
+      setupPageBitmap();
+    }
+
+    private function setupPageBitmap() as Void {
+      if (!$.hasGraphicsPool() || _problemBlockHeight > _availableHeight) {
+        return;
+      }
+      var bitmap = $.newOpaquePageBitmap(
+        _problemBlockWidth,
+        _problemBlockHeight
+      );
+      if (bitmap == null) {
+        return;
+      }
+      drawElements(
+        bitmap.getDc(),
+        -getProblemBlockX(),
+        -getProblemBlockY(),
+        true,
+        false
+      );
+      _pageBitmap = bitmap;
+
+      // Drawn into the bitmap, so no longer needed.
+      _validExpositionsUi = null;
+      _exposedHeightUi = null;
+      if (!isHeightTextScrolling()) {
+        _exposedHeightTextUi = null;
+      }
+      if (!_problemTextElement.isScrolling()) {
+        _problemTextElement = null;
+      }
+    }
+
+    private function isHeightTextScrolling() as Boolean {
+      return _exposedHeightTextUi != null && _exposedHeightTextUi.isScrolling();
     }
 
     public function onShow() as Void {
@@ -189,13 +232,19 @@ module AvalancheUi {
       }
     }
 
-    public function onTick() as Void {
-      if (_problemTextElement != null) {
-        _problemTextElement.onTick();
+    public function onTick() as Boolean {
+      var moved = _problemTextElement != null && _problemTextElement.onTick();
+      if (_exposedHeightTextUi != null && _exposedHeightTextUi.onTick()) {
+        moved = true;
       }
-      if (_exposedHeightTextUi != null) {
-        _exposedHeightTextUi.onTick();
-      }
+      return moved;
+    }
+
+    public function isScrolling() as Boolean {
+      return (
+        (_problemTextElement != null && _problemTextElement.isScrolling()) ||
+        isHeightTextScrolling()
+      );
     }
 
     private function setupUiElements(dc as Gfx.Dc) {
@@ -301,15 +350,47 @@ module AvalancheUi {
 
         iconSize = (iconSize.toFloat() * scale).toNumber();
       }
+
+      _validExpositionsUiSize = getValidExpositionsUiSize();
+      _exposedHeightUiSize = getExposedHeightUiSize();
     }
 
     public function draw(dc as Gfx.Dc, x0 as Numeric, y0 as Numeric) as Void {
-      var validExpositionsUiSize = getValidExpositionsUiSize();
-      var exposedHeightUiSize = getExposedHeightUiSize();
-      var problemBlockXOffset = (_availableWidth - _problemBlockWidth) / 2;
-      var problemBlockYOffset = (_availableHeight - _problemBlockHeight) / 2;
-      var problemBlockX0 = x0 + problemBlockXOffset;
-      var problemBlockY0 = y0 + problemBlockYOffset;
+      if (_pageBitmap != null) {
+        dc.drawBitmap(
+          x0 + getProblemBlockX(),
+          y0 + getProblemBlockY(),
+          _pageBitmap
+        );
+        if (isScrolling()) {
+          drawElements(dc, x0, y0, false, true);
+        }
+      } else {
+        drawElements(dc, x0, y0, true, true);
+      }
+    }
+
+    // Where the block with the text and icons is in the page.
+    private function getProblemBlockX() as Number {
+      return (_availableWidth - _problemBlockWidth) / 2;
+    }
+
+    private function getProblemBlockY() as Number {
+      return (_availableHeight - _problemBlockHeight) / 2;
+    }
+
+    // Draws what stands still, the texts that scroll, or both.
+    private function drawElements(
+      dc as Gfx.Dc,
+      x0 as Numeric,
+      y0 as Numeric,
+      drawStill as Boolean,
+      drawScrolling as Boolean
+    ) as Void {
+      var validExpositionsUiSize = _validExpositionsUiSize;
+      var exposedHeightUiSize = _exposedHeightUiSize;
+      var problemBlockX0 = x0 + getProblemBlockX();
+      var problemBlockY0 = y0 + getProblemBlockY();
       var textX0 = problemBlockX0 + _dangerLevelWidth + _dangerLineGap;
       var iconRowX0 = textX0 + (_textContainerWidth - _iconRowWidth) / 2;
       var bottomY = problemBlockY0 + _textHeight + _headingGap + _iconRowHeight;
@@ -324,19 +405,33 @@ module AvalancheUi {
         );
       }
 
-      drawDangerLevel(dc, problemBlockX0, problemBlockY0);
+      if (drawStill) {
+        drawDangerLevel(dc, problemBlockX0, problemBlockY0);
+      }
 
-      _problemTextElement.draw(dc, textX0, problemBlockY0);
+      if (
+        _problemTextElement != null &&
+        (_problemTextElement.isScrolling() ? drawScrolling : drawStill)
+      ) {
+        _problemTextElement.draw(dc, textX0, problemBlockY0);
+      }
 
       var curX = iconRowX0;
-      _validExpositionsUi.draw(dc, curX, bottomY - validExpositionsUiSize);
+      if (drawStill) {
+        _validExpositionsUi.draw(dc, curX, bottomY - validExpositionsUiSize);
+      }
 
       curX += validExpositionsUiSize + _paddingBetweenElements;
       var exposedHeightY0 = bottomY - exposedHeightUiSize;
-      _exposedHeightUi.draw(dc, curX, exposedHeightY0);
+      if (drawStill) {
+        _exposedHeightUi.draw(dc, curX, exposedHeightY0);
+      }
 
       curX += exposedHeightUiSize + _paddingBetweenElements;
-      if (_exposedHeightTextUi != null) {
+      if (
+        _exposedHeightTextUi != null &&
+        (_exposedHeightTextUi.isScrolling() ? drawScrolling : drawStill)
+      ) {
         _exposedHeightTextUi.draw(dc, curX, exposedHeightY0);
       }
     }
