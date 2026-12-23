@@ -9,7 +9,12 @@ import { BuyOptions } from "../BuyOptions";
 import { VippsButton } from "../Buttons/VippsButton";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
+import { cn } from "../../lib/utils";
 import { buildBackendUrl, useCurrentLanguage } from "../../paths";
+import type { Subscription as SubscriptionResponse } from "../../types";
+import { AccountSection } from "./AccountSection";
+
+type SubscriptionData = SubscriptionResponse<"Vipps" | "Stripe">;
 
 const StripeCustomerPortalButton = () => {
   const { t } = useTranslation();
@@ -41,120 +46,135 @@ const formatDate = (date: string, language: AppLanguage) => {
   }).format(new Date(year, month - 1, day));
 };
 
-export const Subscription = () => {
+const statusDots = {
+  active: "bg-success",
+  pending: "bg-accent",
+  canceled: "bg-night-300",
+};
+
+type Status = keyof typeof statusDots;
+
+const getStatus = ({
+  subscriptionType,
+  vippsAgreementStatus,
+  stripeSubscriptionStatus,
+}: SubscriptionData): Status => {
+  switch (
+    subscriptionType === "Vipps"
+      ? vippsAgreementStatus
+      : stripeSubscriptionStatus
+  ) {
+    case "PENDING":
+      return "pending";
+    case "UNSUBSCRIBED":
+      return "canceled";
+    default:
+      return "active";
+  }
+};
+
+const StatusBadge = ({ status }: { status: Status }) => {
   const { t } = useTranslation();
-  const language = useCurrentLanguage();
-  const { data: subscription, isLoading: isSubscriptionLoading } =
-    useSubscription();
-
-  const stopSubscription = useStopVippsAgreement();
-  const reactivateSubscription = useReactivateVippsAgreement();
-
-  if (isSubscriptionLoading) {
-    return (
-      <div className="flex items-center justify-center">
-        <Spinner className="size-5" />
-      </div>
-    );
-  }
-
-  if (!subscription) {
-    return (
-      <div className="flex w-full flex-col gap-3">
-        <p>{t(($) => $.account.subscription.none)}</p>
-
-        <BuyOptions />
-      </div>
-    );
-  }
-
-  const {
-    subscriptionType,
-    nextChargeDate,
-    stripeSubscriptionStatus,
-    vippsAgreementStatus,
-    vippsConfirmationUrl,
-  } = subscription;
-
-  if (
-    subscriptionType === "Vipps" &&
-    vippsAgreementStatus === "PENDING" &&
-    vippsConfirmationUrl
-  ) {
-    return (
-      <div className="flex w-full flex-col gap-3">
-        <p>{t(($) => $.account.subscription.pending)}</p>
-
-        <VippsButton
-          text={t(($) => $.buttons.vipps.goTo)}
-          link={vippsConfirmationUrl}
-        />
-      </div>
-    );
-  }
-
-  const formattedNextChargeDate = nextChargeDate
-    ? formatDate(nextChargeDate, language)
-    : "";
-
-  if (subscriptionType === "Vipps" && vippsAgreementStatus === "UNSUBSCRIBED") {
-    return (
-      <>
-        <p>
-          {t(($) => $.account.subscription.canceled, {
-            date: formattedNextChargeDate,
-          })}
-        </p>
-
-        <Button
-          variant="accent"
-          disabled={reactivateSubscription.isPending}
-          onClick={() => reactivateSubscription.mutate()}
-        >
-          {t(($) => $.account.subscription.reactivate)}
-        </Button>
-      </>
-    );
-  }
-
-  if (
-    subscriptionType === "Stripe" &&
-    stripeSubscriptionStatus === "UNSUBSCRIBED"
-  ) {
-    return (
-      <>
-        <p>
-          {t(($) => $.account.subscription.canceled, {
-            date: formattedNextChargeDate,
-          })}
-        </p>
-
-        <StripeCustomerPortalButton />
-      </>
-    );
-  }
 
   return (
-    <>
-      <p>
-        {t(($) => $.account.subscription.active)}{" "}
-        {formattedNextChargeDate &&
-          t(($) => $.account.subscription.renewsOn, {
-            date: formattedNextChargeDate,
-          })}
-      </p>
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm font-semibold">
+      <span className={cn("size-2 rounded-full", statusDots[status])} />
+      {t(($) => $.account.subscription.status[status])}
+    </span>
+  );
+};
+
+const VippsAgreementButton = ({ isActive }: { isActive: boolean }) => {
+  const { t } = useTranslation();
+  const stop = useStopVippsAgreement();
+  const reactivate = useReactivateVippsAgreement();
+  const { mutate, isPending } = isActive ? stop : reactivate;
+
+  return (
+    <Button
+      variant={isActive ? "outline" : "accent"}
+      disabled={isPending}
+      onClick={() => mutate()}
+    >
+      {isActive
+        ? t(($) => $.account.subscription.cancel)
+        : t(($) => $.account.subscription.reactivate)}
+    </Button>
+  );
+};
+
+const SubscriptionDetails = ({
+  subscription: { subscriptionType, nextChargeDate, vippsConfirmationUrl },
+  status,
+}: {
+  subscription: SubscriptionData;
+  status: Status;
+}) => {
+  const { t } = useTranslation();
+  const language = useCurrentLanguage();
+
+  if (status === "pending") {
+    return (
+      <>
+        <p>{t(($) => $.account.subscription.pending)}</p>
+        {vippsConfirmationUrl && (
+          <VippsButton
+            text={t(($) => $.buttons.vipps.goTo)}
+            link={vippsConfirmationUrl}
+          />
+        )}
+      </>
+    );
+  }
+
+  const isActive = status === "active";
+
+  return (
+    <div className="flex flex-col items-start gap-4">
+      {isActive && <p>{t(($) => $.account.subscription.thanks)}</p>}
+
+      {nextChargeDate && (
+        <dl>
+          <dt className="text-sm text-muted-foreground">
+            {isActive
+              ? t(($) => $.account.subscription.renewsOn)
+              : t(($) => $.account.subscription.accessUntil)}
+          </dt>
+          <dd className="font-semibold">
+            {formatDate(nextChargeDate, language)}
+          </dd>
+        </dl>
+      )}
 
       {subscriptionType === "Vipps" ? (
-        <Button
-          variant="secondary"
-          disabled={stopSubscription.isPending}
-          onClick={() => stopSubscription.mutate()}
-        >
-          {t(($) => $.account.subscription.cancel)}
-        </Button>
+        <VippsAgreementButton isActive={isActive} />
       ) : (
         <StripeCustomerPortalButton />
       )}
-    </>
+    </div>
+  );
+};
+
+export const Subscription = () => {
+  const { t } = useTranslation();
+  const { data: subscription, isLoading } = useSubscription();
+  const status = subscription && getStatus(subscription);
+
+  return (
+    <AccountSection
+      title={t(($) => $.account.subscriptionHeading)}
+      badge={status && <StatusBadge status={status} />}
+    >
+      {isLoading ? (
+        <Spinner className="size-5 self-center" />
+      ) : subscription && status ? (
+        <SubscriptionDetails subscription={subscription} status={status} />
+      ) : (
+        <>
+          <p>{t(($) => $.account.subscription.none)}</p>
+          <BuyOptions />
+        </>
+      )}
+    </AccountSection>
   );
 };
