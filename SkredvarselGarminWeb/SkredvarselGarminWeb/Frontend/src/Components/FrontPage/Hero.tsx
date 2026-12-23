@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BuyButton } from "../BuyButton";
 import { CiqStoreButton } from "../CiqStoreButton";
 import { PhotoBackdrop } from "../PhotoBackdrop";
-import { WatchPicture } from "../WatchPicture";
+import { WatchScreen } from "../WatchScreen";
 
 // The nav floats over the top of the hero; the top padding makes room for it.
 export const Hero = () => {
@@ -39,18 +39,18 @@ export const Hero = () => {
         </div>
 
         {/* The app's front screen, with a forecast behind it. */}
-        <div className="relative mx-auto flex w-full max-w-sm lg:max-w-none">
-          <WatchPicture
+        <div className="relative mx-auto flex w-full max-w-sm pb-[12%] lg:max-w-none">
+          <WatchScreen
             name="timelines"
             alt={t(($) => $.frontPage.captions.timelines)}
             priority
-            className="relative z-10 w-3/5 drop-shadow-2xl"
+            className="relative z-10 w-[57%]"
           />
-          <WatchPicture
+          <WatchScreen
             name="problems"
             alt={t(($) => $.frontPage.captions.problems)}
             priority
-            className="-ml-[12%] w-1/2 translate-y-[22%] drop-shadow-2xl"
+            className="-ml-[5%] w-[48%] translate-y-[40%]"
           />
         </div>
       </div>

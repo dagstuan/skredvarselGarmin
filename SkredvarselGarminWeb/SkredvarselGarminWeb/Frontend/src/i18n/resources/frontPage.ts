@@ -37,7 +37,7 @@ export const frontPageNo = {
       ],
     },
   },
-  // Under the pictures of the watch (Components/WatchPicture.tsx).
+  // Under the screenshots (Components/WatchScreen.tsx).
   captions: {
     timelines: "Norge",
     swedishAreas: "Sverige",
@@ -134,7 +134,7 @@ export const frontPageEn = {
       ],
     },
   },
-  // Under the pictures of the watch (Components/WatchPicture.tsx).
+  // Under the screenshots (Components/WatchScreen.tsx).
   captions: {
     timelines: "Norway",
     swedishAreas: "Sweden",
@@ -232,7 +232,7 @@ export const frontPageSv = {
       ],
     },
   },
-  // Under the pictures of the watch (Components/WatchPicture.tsx).
+  // Under the screenshots (Components/WatchScreen.tsx).
   captions: {
     timelines: "Norge",
     swedishAreas: "Sverige",

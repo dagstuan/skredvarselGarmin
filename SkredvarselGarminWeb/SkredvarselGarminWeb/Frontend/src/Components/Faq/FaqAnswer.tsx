@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router";
-import problemsHelpImage from "../../assets/problems_help.png?format=webp&as=meta:width;height;src&imagetools";
 import {
   type AppRouteKey,
   useCurrentLanguage,
   usePathForCurrentLanguage,
 } from "../../paths";
 import { ciqStoreUrl } from "../CiqStoreButton";
+import { WatchScreen } from "../WatchScreen";
 import type { FaqTopic } from "./faqTopics";
 
 const linkClass =
@@ -65,11 +65,10 @@ const ProblemsHelp = ({ children }: { children?: ReactNode }) => {
 
   return (
     <div className="flex flex-col gap-6 sm:flex-row">
-      <img
-        {...problemsHelpImage}
+      <WatchScreen
+        name="problemsHelp"
         alt={t(($) => $.faq.problemsHelpAlt)}
-        loading="lazy"
-        className="w-full max-w-64 self-start"
+        className="max-w-56 shrink-0 shadow-none"
       />
       <div>{children}</div>
     </div>

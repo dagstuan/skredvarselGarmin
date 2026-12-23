@@ -1,23 +1,23 @@
 import { CheckIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
-import { WatchPicture } from "../WatchPicture";
+import { WatchScreen } from "../WatchScreen";
 
 const features = [
-  { key: "overview", watches: ["timelines", "swedishAreas", "glance"] },
+  { key: "overview", screens: ["timelines", "swedishAreas", "glance"] },
   {
     key: "forecast",
-    watches: ["problems", "maintext", "mountainWeather", "snowpackHistory"],
+    screens: ["problems", "maintext", "mountainWeather", "snowpackHistory"],
   },
-  { key: "dataField", watches: ["dataFieldAll", "dataFieldElevation"] },
+  { key: "dataField", screens: ["dataFieldAll", "dataFieldElevation"] },
 ] as const;
 
-// The text on one side and the watches on the other, switching sides and
+// The text on one side and the screens on the other, switching sides and
 // background for every other feature.
 export const Features = () => {
   const { t } = useTranslation();
 
-  return features.map(({ key, watches }, index) => {
+  return features.map(({ key, screens }, index) => {
     const isOdd = index % 2 === 1;
 
     return (
@@ -48,11 +48,11 @@ export const Features = () => {
             </ul>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-x-4 gap-y-6">
-            {watches.map((name) => (
-              <figure key={name} className="w-[calc(50%-0.5rem)] max-w-60">
-                <WatchPicture name={name} />
-                <figcaption className="text-center text-sm font-bold">
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-8">
+            {screens.map((name) => (
+              <figure key={name} className="w-[calc(50%-0.75rem)] max-w-60">
+                <WatchScreen name={name} />
+                <figcaption className="mt-4 text-center text-sm font-bold">
                   {t(($) => $.frontPage.captions[name])}
                 </figcaption>
               </figure>

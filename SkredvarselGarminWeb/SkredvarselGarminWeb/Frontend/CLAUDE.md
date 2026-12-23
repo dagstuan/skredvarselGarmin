@@ -214,7 +214,7 @@ src/
 │   └── [Other components]   # Pages and shared components (Nav, Footer, LanguageSwitcher, ...)
 ├── Pages/                   # Route modules (component, handle, meta)
 ├── assets/photos/           # Background photos (PhotoBackdrop.tsx)
-├── assets/watches/          # Pictures of the app on a watch (WatchPicture.tsx)
+├── assets/screens/          # Screenshots, cropped to the round display (WatchScreen.tsx)
 ├── hooks/                   # Custom React hooks
 ├── i18n/                    # i18next setup and translations
 ├── lib/                     # Utility functions (cn, toast)
@@ -231,7 +231,7 @@ src/
 
 **Component Types:**
 
-- **Presentational** - Reusable, data-driven (e.g., `WatchPicture.tsx`)
+- **Presentational** - Reusable, data-driven (e.g., `WatchScreen.tsx`)
 - **Container** - Handle logic, use hooks (e.g., `AccountPage.tsx`)
 - **UI Components** - Base UI wrappers in `ui/` folder (shadcn-style)
 - **Route modules** in `Pages/` - The page component, `handle` and `meta`
@@ -296,7 +296,7 @@ import { cn } from "../lib/utils"
 
 ### Image Optimization
 
-Uses `vite-imagetools` for responsive images. Photos and watch pictures go through `Picture.tsx`, which picks between the built formats and widths. Replace a file in `assets/photos/` or `assets/watches/` to change a picture.
+Uses `vite-imagetools` for responsive images. Photos and screenshots go through `Picture.tsx`, which picks between the built formats and widths. Replace a file in `assets/photos/` or `assets/screens/` to change a picture. Screenshots are square, with the round display filling them.
 
 ```typescript
 import imageMeta from "./image.jpg?w=400;800&format=webp;jpg&as=meta:width;height;src";
