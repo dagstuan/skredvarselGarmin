@@ -122,14 +122,18 @@ const no = {
     personalInfoHeading: "Personlige opplysninger",
     logout: "Logg ut",
     subscription: {
+      status: {
+        active: "Aktivt",
+        pending: "Ikke fullført",
+        canceled: "Sagt opp",
+      },
       none: "Du har ikke registrert et abonnement på appen.",
       pending:
         "Du har en pågående registrering for et abonnement. Gå til Vipps for å fullføre registreringen.",
-      canceled:
-        "Du har sagt opp abonnementet ditt. Du har fortsatt tilgang frem til {{date}}.",
+      accessUntil: "Tilgang frem til",
       reactivate: "Behold abonnementet",
-      active: "Du har registrert et abonnement på appen. Tusen takk!",
-      renewsOn: "Abonnementet fornyes automatisk {{date}}.",
+      thanks: "Tusen takk for støtten!",
+      renewsOn: "Fornyes automatisk",
       cancel: "Avslutt abonnement",
     },
     watches: {
@@ -265,14 +269,18 @@ const en = {
     personalInfoHeading: "Personal information",
     logout: "Log out",
     subscription: {
+      status: {
+        active: "Active",
+        pending: "Not completed",
+        canceled: "Canceled",
+      },
       none: "You do not have a subscription registered for the app.",
       pending:
         "You have a subscription registration in progress. Go to Vipps to complete it.",
-      canceled:
-        "You have canceled your subscription. You still have access until {{date}}.",
+      accessUntil: "Access until",
       reactivate: "Keep subscription",
-      active: "You have a subscription registered for the app. Thank you!",
-      renewsOn: "The subscription renews automatically on {{date}}.",
+      thanks: "Thank you for your support!",
+      renewsOn: "Renews automatically",
       cancel: "Cancel subscription",
     },
     watches: {
@@ -409,14 +417,18 @@ const sv = {
     personalInfoHeading: "Personlig information",
     logout: "Logga ut",
     subscription: {
+      status: {
+        active: "Aktivt",
+        pending: "Inte slutfört",
+        canceled: "Uppsagt",
+      },
       none: "Du har inget abonnemang registrerat för appen.",
       pending:
         "Du har en abonnemangsregistrering som pågår. Gå till Vipps för att slutföra den.",
-      canceled:
-        "Du har sagt upp ditt abonnemang. Du har fortfarande tillgång fram till den {{date}}.",
+      accessUntil: "Tillgång fram till",
       reactivate: "Behåll abonnemanget",
-      active: "Du har ett abonnemang registrerat för appen. Tack!",
-      renewsOn: "Abonnemanget förnyas automatiskt den {{date}}.",
+      thanks: "Tack för stödet!",
+      renewsOn: "Förnyas automatiskt",
       cancel: "Avsluta abonnemang",
     },
     watches: {

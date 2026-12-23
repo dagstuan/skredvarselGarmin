@@ -107,7 +107,7 @@ The `isClosing` flag triggers the close animation before navigation.
 ```typescript
 const { t } = useTranslation();
 t(($) => $.account.watches.added);
-t(($) => $.account.subscription.renewsOn, { date: formattedDate });
+t(($) => $.account.watches.deleteAriaLabel, { name });
 ```
 
 - Format dates and numbers with `Intl` and `intlLocales[language]` from `i18n/resources.ts`, not fixed patterns.

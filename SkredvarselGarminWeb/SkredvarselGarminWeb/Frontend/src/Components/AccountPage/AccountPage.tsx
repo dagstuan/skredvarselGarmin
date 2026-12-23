@@ -115,11 +115,7 @@ export const AccountPage = () => {
           </div>
 
           <div className="flex flex-col gap-4 p-4">
-            <AccountSection title={t(($) => $.account.subscriptionHeading)}>
-              <div className="flex flex-col items-start gap-3">
-                <Subscription />
-              </div>
-            </AccountSection>
+            <Subscription />
 
             <AccountSection title={t(($) => $.account.watchesHeading)}>
               <Watches />
