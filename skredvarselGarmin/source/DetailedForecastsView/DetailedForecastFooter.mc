@@ -5,16 +5,19 @@ using Toybox.Time;
 using Toybox.WatchUi as Ui;
 
 typedef DetailedForecastFooterSettings as {
+  :dc as Gfx.Dc,
   :publishedTime as String?,
   :locX as Numeric,
-  :locY as Numeric,
   :width as Numeric,
   :height as Numeric,
   :isLoading as Boolean,
 };
 
+// When the forecast was published, or a spinner while it's fetched again.
 public class DetailedForecastFooter {
-  private var _publishedTime as String?;
+  private const ICON_GAP = 5;
+
+  private var _publishedText as String?;
   private var _locX as Numeric;
   private var _width as Numeric;
   private var _height as Numeric;
@@ -22,9 +25,12 @@ public class DetailedForecastFooter {
   private var _font = Gfx.FONT_XTINY;
   private var _fontHeight as Number = Gfx.getFontHeight(_font);
 
-  private var _bufferedBitmap as Gfx.BufferedBitmap?;
-  private var _bufferedBitmapWidth as Numeric?;
-  private var _bufferedBitmapHeight as Numeric?;
+  private var _updatedIcon as Ui.BitmapResource?;
+  // The icon and the time on black. Null if there was no room for it: they're
+  // then drawn directly.
+  private var _bitmap as Gfx.BufferedBitmap?;
+  private var _contentWidth as Number = 0;
+  private var _contentHeight as Number = 0;
 
   private var _isLoading as Boolean;
   private var _loadingSpinner as AvalancheUi.LoadingSpinner?;
@@ -32,11 +38,60 @@ public class DetailedForecastFooter {
   private var _deviceScreenWidth as Number = $.getDeviceScreenWidth();
 
   public function initialize(settings as DetailedForecastFooterSettings) {
-    _publishedTime = settings[:publishedTime];
     _locX = settings[:locX];
     _width = settings[:width];
     _height = settings[:height];
     _isLoading = settings[:isLoading];
+
+    if (settings[:publishedTime] != null) {
+      setupPublishedTime(settings[:dc], settings[:publishedTime]);
+    }
+  }
+
+  private function setupPublishedTime(
+    dc as Gfx.Dc,
+    publishedTime as String
+  ) as Void {
+    var icon =
+      Ui.loadResource($.Rez.Drawables.UpdatedIcon) as Ui.BitmapResource;
+    _updatedIcon = icon;
+
+    var publishedMoment = $.parseDate(publishedTime);
+    var text = Lang.format("$1$ $2$", [
+      $.getHumanReadableDateText(publishedMoment),
+      $.getFormattedTimestamp(publishedMoment),
+    ]);
+    _publishedText = text;
+
+    var textDimensions = dc.getTextDimensions(text, _font);
+    _contentWidth = icon.getWidth() + ICON_GAP + textDimensions[0];
+    _contentHeight = $.max([textDimensions[1], icon.getHeight()]);
+
+    _bitmap = $.newOpaquePageBitmap(_contentWidth, _contentHeight);
+    if (_bitmap != null) {
+      drawPublishedTime(_bitmap.getDc(), 0, 0);
+      _updatedIcon = null;
+    }
+  }
+
+  private function drawPublishedTime(
+    dc as Gfx.Dc,
+    x0 as Numeric,
+    y0 as Numeric
+  ) as Void {
+    var icon = _updatedIcon as Ui.BitmapResource;
+    var centerY = y0 + _contentHeight / 2.0;
+
+    dc.drawBitmap(x0, centerY - icon.getHeight() / 2.0, icon);
+
+    dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+    dc.drawText(
+      x0 + icon.getWidth() + ICON_GAP,
+      centerY - _fontHeight / 2.0,
+      _font,
+      _publishedText,
+      Gfx.TEXT_JUSTIFY_LEFT
+    );
   }
 
   public function draw(dc as Gfx.Dc, y0 as Numeric) {
@@ -53,66 +108,25 @@ public class DetailedForecastFooter {
       return;
     }
 
-    if (_bufferedBitmap == null && _publishedTime != null) {
-      var updatedIcon =
-        Ui.loadResource($.Rez.Drawables.UpdatedIcon) as Ui.BitmapResource;
-      var iconWidth = updatedIcon.getWidth();
-      var iconHeight = updatedIcon.getHeight();
-      var gap = 5;
-
-      var publishedMoment = $.parseDate(_publishedTime);
-      var dateText = $.getHumanReadableDateText(publishedMoment);
-      var timestamp = $.getFormattedTimestamp(publishedMoment);
-      var text = Lang.format("$1$ $2$", [dateText, timestamp]);
-
-      var textDimensions = dc.getTextDimensions(text, _font);
-
-      _bufferedBitmapWidth = iconWidth + gap + textDimensions[0];
-      _bufferedBitmapHeight =
-        textDimensions[1] > iconHeight ? textDimensions[1] : iconHeight;
-
-      _bufferedBitmap = $.newBufferedBitmap({
-        :width => _bufferedBitmapWidth,
-        :height => _bufferedBitmapHeight,
-      });
-      var bufferedDc = _bufferedBitmap.getDc();
-
-      if (bufferedDc has :setAntiAlias) {
-        bufferedDc.setAntiAlias(true);
-      }
-
-      bufferedDc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
-
-      bufferedDc.drawBitmap(
-        0,
-        _bufferedBitmapHeight / 2.0 - iconHeight / 2.0,
-        updatedIcon
-      );
-
-      bufferedDc.drawText(
-        iconWidth + gap,
-        _bufferedBitmapHeight / 2.0 - _fontHeight / 2.0,
-        _font,
-        text,
-        Gfx.TEXT_JUSTIFY_LEFT
-      );
+    if (_publishedText == null) {
+      return;
     }
 
-    if (_bufferedBitmap != null) {
-      var textX0 = _locX + _width / 2.0 - _bufferedBitmapWidth / 2.0;
-      var textY0 =
-        _deviceScreenWidth > 240 ? y0 + _bufferedBitmapHeight / 2.0 : y0;
-
-      dc.drawBitmap(textX0, textY0, _bufferedBitmap);
+    var contentX0 = _locX + _width / 2.0 - _contentWidth / 2.0;
+    var contentY0 = _deviceScreenWidth > 240 ? y0 + _contentHeight / 2.0 : y0;
+    if (_bitmap != null) {
+      dc.drawBitmap(contentX0, contentY0, _bitmap);
+    } else {
+      drawPublishedTime(dc, contentX0, contentY0);
     }
   }
 
-  public function onUpdate(isLoading as Boolean, publishedTime as String?) {
+  // The time shown doesn't change: a forecast that is published again gets a
+  // new footer (see DetailedForecastView.setWarning).
+  public function setIsLoading(isLoading as Boolean) as Void {
     _isLoading = isLoading;
-    if (_isLoading == false) {
+    if (!isLoading) {
       _loadingSpinner = null;
     }
-    _publishedTime = publishedTime;
-    _bufferedBitmap = null;
   }
 }

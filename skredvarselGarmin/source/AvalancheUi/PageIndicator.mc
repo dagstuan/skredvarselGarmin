@@ -44,12 +44,10 @@ module AvalancheUi {
       var angle =
         _centerAngle - (numPages * _anglePerPage - _indicatorSize) / 2;
 
-      var x0 = cX + rad * Math.sin(Math.toRadians(angle));
-      var y0 = cY + rad * Math.cos(Math.toRadians(angle));
-
       for (var i = 0; i < numPages; i++) {
-        x0 = cX + rad * Math.sin(Math.toRadians(angle));
-        y0 = cY + rad * Math.cos(Math.toRadians(angle));
+        var radians = Math.toRadians(angle);
+        var x0 = cX + rad * Math.sin(radians);
+        var y0 = cY + rad * Math.cos(radians);
 
         if (i == selectedIndex) {
           dc.setColor(Gfx.COLOR_LT_GRAY, Gfx.COLOR_TRANSPARENT);

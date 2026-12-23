@@ -61,6 +61,38 @@ class CommandExecutor {
   }
 }
 
+// Handles an answer once the user isn't touching the screen. Storing a forecast
+// can take a few hundred ms on a fenix 8, and dropped frames when the answer
+// came in the middle of a swipe or a slide. Not used by the background process
+// and the widget, which don't queue their requests.
+class QueuedWebRequestDelegate extends WebRequestDelegate {
+  private var _responseCode as Number = 0;
+  private var _data as WebRequestCallbackData;
+
+  function initialize(
+    path as String,
+    storageKey as String?,
+    callback as WebRequestDelegateCallback
+  ) {
+    WebRequestDelegate.initialize(path, storageKey, callback);
+  }
+
+  function onReceive(
+    responseCode as Number,
+    data as WebRequestCallbackData
+  ) as Void {
+    _responseCode = responseCode;
+    _data = data;
+    $.runWhenIdle(method(:handleAnswer));
+  }
+
+  function handleAnswer() as Void {
+    var data = _data;
+    _data = null;
+    WebRequestDelegate.onReceive(_responseCode, data);
+  }
+}
+
 class WebRequestCommand {
   var _next;
   var _queue;
@@ -82,7 +114,7 @@ class WebRequestCommand {
   }
 
   function start() {
-    var delegate = new WebRequestDelegate(
+    var delegate = new QueuedWebRequestDelegate(
       _path,
       _storageKey,
       method(:handleResponse)

@@ -88,22 +88,24 @@ public class ForecastMenuDelegate extends Ui.Menu2InputDelegate {
     data as Array<DetailedAvalancheWarning>,
     fetchedTime as Time.Moment
   ) {
-    var startDate = $.getStartDateForDetailedWarnings();
-    var startIndex = $.getDateIndexForDetailedWarnings(data, startDate);
+    var startIndex = $.getDateIndexForDetailedWarnings(
+      data,
+      $.getStartDateForDetailedWarnings()
+    );
 
     if (startIndex == -1) {
       startIndex = 0;
-      startDate = $.parseDate(data[startIndex]["validity"][0]);
     }
+
+    // Fetches still running for the list are stored after the slide.
+    $.noteUserInput();
 
     var view = new DetailedForecastView({
       :regionId => regionId,
       :index => startIndex,
       :warnings => data,
-      :fetchedTime => fetchedTime,
     });
     var delegate = new DetailedForecastViewPageLoopDelegate({
-      :visibleDate => startDate,
       :view => view,
       :detailedWarnings => data,
       :regionId => regionId,

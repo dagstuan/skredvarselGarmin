@@ -152,6 +152,11 @@ public class ForecastMenuItem extends Ui.CustomMenuItem {
     return true;
   }
 
+  // Drawn again by prepare, or when it's on screen.
+  public function releaseBitmap() as Void {
+    _bufferedBitmap = null;
+  }
+
   // The forecast, for the menu's title and footer. Read from Storage if not
   // done yet.
   public function getForecast() as SimpleForecastData? {

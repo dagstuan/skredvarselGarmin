@@ -18,13 +18,14 @@ using Toybox.Application.Storage;
 // chooses the location icon's size, and System.getDeviceSettings takes
 // ~5 ms.
 //
-// Rewritten by every change to what it holds: see setHasSubscription,
-// setSelectedRegionIdsInStorage and WebRequestDelegate.onReceive. Change the
-// key if the format changes.
+// Rewritten when the subscription or the selected regions change (see
+// setHasSubscription and setSelectedRegionIdsInStorage), and updated with each
+// fetched forecast it holds (see updateGlanceSection). Change the key if the
+// format changes.
 (:background)
 const GLANCE_SECTION_KEY = "glance";
 
-(:glance)
+(:glance,:background)
 enum GlanceSection {
   GLANCE_HAS_SUBSCRIPTION = 0,
   GLANCE_FAVORITE_REGION_ID = 1,
@@ -36,7 +37,7 @@ enum GlanceSection {
   GLANCE_LOCATION_POSITION = 5,
 }
 
-(:glance)
+(:glance,:background)
 function getGlanceSection() as Array? {
   return Storage.getValue(GLANCE_SECTION_KEY) as Array?;
 }
@@ -48,64 +49,103 @@ function writeGlanceSection() as Void {
     $.getHasSubscription(),
     favoriteRegionId,
     favoriteRegionId != null
-      ? $.withEpochValidity($.getSimpleForecastForRegion(favoriteRegionId))
+      ? $.toGlanceForecast($.getSimpleForecastForRegion(favoriteRegionId))
       : null,
-    $.withEpochValidity($.getSimpleForecastForLocation()),
+    $.toGlanceForecast($.getSimpleForecastForLocation()),
     System.getDeviceSettings().screenWidth,
     Storage.getValue($.LOCATION_FORECAST_POSITION_KEY),
   ]);
 }
 
-// A stored [forecast, storedTime] (a simple forecast, or a location forecast
-// with its warnings), with each warning's validity date strings replaced by
-// seconds since the epoch.
+// Puts a fetched forecast that was just stored under storageKey into the
+// section, if the glance shows it. Takes it from the answer: writing the whole
+// section reads five Storage values, two of them forecasts, and the list
+// fetches one forecast per region.
+(:background)
+function updateGlanceSection(
+  storageKey as String,
+  forecast as WebRequestDelegateCallbackData,
+  storedTime as Number
+) as Void {
+  var isLocation = storageKey.equals($.LOCATION_SIMPLE_FORECAST_KEY);
+  if (!isLocation && storageKey.find($.SIMPLE_FORECAST_KEY_PREFIX) != 0) {
+    // A detailed forecast.
+    return;
+  }
+
+  var section = $.getGlanceSection();
+  if (section == null || section.size() <= $.GLANCE_LOCATION_POSITION) {
+    // Missing, or written before it held the position.
+    $.writeGlanceSection();
+    return;
+  }
+
+  var glanceForecast = [forecast, storedTime] as Array;
+  if (isLocation) {
+    section[$.GLANCE_LOCATION_FORECAST] = $.toGlanceForecast(glanceForecast);
+    section[$.GLANCE_LOCATION_POSITION] = Storage.getValue(
+      $.LOCATION_FORECAST_POSITION_KEY
+    );
+  } else {
+    var favoriteRegionId = section[$.GLANCE_FAVORITE_REGION_ID] as String?;
+    if (
+      favoriteRegionId == null ||
+      !storageKey.equals($.getSimpleForecastCacheKeyForRegion(favoriteRegionId))
+    ) {
+      return;
+    }
+    section[$.GLANCE_REGION_FORECAST] = $.toGlanceForecast(glanceForecast);
+  }
+  Storage.setValue(GLANCE_SECTION_KEY, section);
+}
+
+// A copy of a stored [forecast, storedTime] (a simple forecast, or a location
+// forecast with its warnings) with only what the glance draws, and the validity
+// times as seconds since the epoch. A copy, since the forecast list uses the
+// same answer, with date strings.
 (:background,:typecheck(false))
-function withEpochValidity(stored as Array?) as Array? {
+function toGlanceForecast(stored as Array?) as Array? {
   if (stored == null) {
     return null;
   }
 
   var forecast = stored[0];
-  var warnings =
-    forecast instanceof Lang.Dictionary ? forecast["warnings"] : forecast;
-  if (warnings instanceof Lang.Array) {
-    for (var i = 0; i < warnings.size(); i++) {
-      var validity = warnings[i]["validity"];
-      if (
-        validity instanceof Lang.Array &&
-        validity.size() >= 2 &&
-        validity[0] instanceof Lang.String
-      ) {
-        warnings[i]["validity"] = [
-          $.parseDate(validity[0]).value(),
-          $.parseDate(validity[1]).value(),
-        ];
-      }
-    }
+  if (forecast instanceof Lang.Dictionary) {
+    return [
+      {
+        "regionId" => forecast["regionId"],
+        "warnings" => $.toGlanceWarnings(forecast["warnings"]),
+      },
+      stored[1],
+    ];
   }
-  return stored;
+  return [$.toGlanceWarnings(forecast), stored[1]];
 }
 
-// Whether a forecast stored under this key is shown in the glance.
-(:background)
-function isGlanceForecastKey(storageKey as String) as Boolean {
-  if (storageKey.equals($.LOCATION_SIMPLE_FORECAST_KEY)) {
-    return true;
+(:background,:typecheck(false))
+function toGlanceWarnings(warnings as Array?) as Array {
+  var copies = [];
+  for (var i = 0; warnings != null && i < warnings.size(); i++) {
+    var warning = warnings[i];
+    var validity = warning["validity"];
+    copies.add({
+      "dangerLevel" => warning["dangerLevel"],
+      "hasEmergency" => warning["hasEmergency"],
+      "validity" => [
+        $.parseDate(validity[0]).value(),
+        $.parseDate(validity[1]).value(),
+      ],
+    });
   }
-
-  var favoriteRegionId = $.getFavoriteRegionId();
-  return (
-    favoriteRegionId != null &&
-    storageKey.equals($.getSimpleForecastCacheKeyForRegion(favoriteRegionId))
-  );
+  return copies;
 }
 
 // Writes the section if it's missing: after the update that added it, or if
-// writing it failed. Called where the app and the background process start,
-// since the glance can't write it.
+// writing it failed. Called where the app starts, and by the background process
+// when it stored nothing, since the glance can't write it.
 (:background)
 function ensureGlanceSection() as Void {
-  if (Storage.getValue(GLANCE_SECTION_KEY) == null) {
+  if ($.getGlanceSection() == null) {
     $.writeGlanceSection();
   }
 }

@@ -97,11 +97,12 @@ public function getSimpleForecastForLocation() as Array? {
   return Storage.getValue($.LOCATION_SIMPLE_FORECAST_KEY) as Array?;
 }
 
+// False if there's no location to fetch it for: callback is then never called.
 (:background)
 public function loadSimpleForecastForLocation(
   callback as WebRequestDelegateCallback,
   useQueue as Boolean
-) {
+) as Boolean {
   if ($.Debug) {
     $.log("Loading simple forecast for location..");
   }
@@ -112,7 +113,7 @@ public function loadSimpleForecastForLocation(
     if ($.Debug) {
       $.log("No location available. Not reloading location warning.");
     }
-    return;
+    return false;
   }
 
   // Becomes the position the location forecast is for when the answer
@@ -133,4 +134,5 @@ public function loadSimpleForecastForLocation(
     callback,
     useQueue ? $.API_REQUEST_QUEUED : $.API_REQUEST_DIRECT
   );
+  return true;
 }

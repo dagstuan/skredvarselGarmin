@@ -26,9 +26,13 @@ public class DetailedForecastHeader {
   private var _deviceScreenWidth as Numeric = $.getDeviceScreenWidth();
   private var _deviceScreenHeight as Numeric = $.getDeviceScreenHeight();
 
-  private var _dateBitmap as Gfx.BufferedBitmap?;
-  private var _dateBitmapWidth as Numeric = 0;
+  // The date and the region name on black, if the name fits: usually the case,
+  // and one bitmap to copy each frame instead of two.
+  private var _bitmap as Gfx.BufferedBitmap?;
+  private var _bitmapX0 as Numeric = 0;
 
+  // Otherwise the date, and the name scrolling below it.
+  private var _dateText as AvalancheUi.ScrollingText?;
   private var _regionNameText as AvalancheUi.ScrollingText?;
   private var _regionNameX0 as Numeric = 0;
 
@@ -47,6 +51,7 @@ public class DetailedForecastHeader {
 
   public function onShow() as Void {
     if (_regionNameText != null) {
+      _regionNameText.reset();
       _regionNameText.onShow();
     }
   }
@@ -57,10 +62,13 @@ public class DetailedForecastHeader {
     }
   }
 
-  public function onTick() as Void {
-    if (_regionNameText != null) {
-      _regionNameText.onTick();
-    }
+  // Whether the region name moved.
+  public function onTick() as Boolean {
+    return _regionNameText != null && _regionNameText.onTick();
+  }
+
+  public function isScrolling() as Boolean {
+    return _regionNameText != null && _regionNameText.isScrolling();
   }
 
   private function isRoundScreen() as Boolean {
@@ -93,28 +101,51 @@ public class DetailedForecastHeader {
     validityDate as String,
     regionName as String
   ) {
-    _dateBitmapWidth = dc.getTextWidthInPixels(validityDate, _font);
-
-    _dateBitmap = $.newBufferedBitmap({
-      :width => _dateBitmapWidth,
-      :height => _fontHeight,
-    });
-    var bufferedDc = _dateBitmap.getDc();
-    bufferedDc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
-    bufferedDc.drawText(0, 0, _font, validityDate, Gfx.TEXT_JUSTIFY_LEFT);
-
     var totalHeight = _fontHeight * 2;
     var regionNameY = _locY + (_height - totalHeight) / 2 + _fontHeight;
     var regionNameWidth = getRegionNameWidth(regionNameY);
-    _regionNameX0 = (_width - regionNameWidth) / 2.0;
 
+    var textWidth = dc.getTextWidthInPixels(regionName, _font);
+    if (textWidth <= regionNameWidth) {
+      var dateWidth = dc.getTextWidthInPixels(validityDate, _font);
+      var bitmapWidth = $.max([textWidth, dateWidth]);
+      _bitmap = $.newOpaquePageBitmap(bitmapWidth, totalHeight);
+      if (_bitmap != null) {
+        _bitmapX0 = _locX + (_width - bitmapWidth) / 2;
+        var bitmapDc = _bitmap.getDc();
+        bitmapDc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+        bitmapDc.drawText(
+          bitmapWidth / 2,
+          0,
+          _font,
+          validityDate,
+          Gfx.TEXT_JUSTIFY_CENTER
+        );
+        bitmapDc.drawText(
+          bitmapWidth / 2,
+          _fontHeight,
+          _font,
+          regionName,
+          Gfx.TEXT_JUSTIFY_CENTER
+        );
+        return;
+      }
+    }
+
+    _dateText = new AvalancheUi.ScrollingText({
+      :dc => dc,
+      :text => validityDate,
+      :containerWidth => _width,
+      :containerHeight => _fontHeight,
+      :font => _font,
+    });
+    _regionNameX0 = (_width - regionNameWidth) / 2.0;
     _regionNameText = new AvalancheUi.ScrollingText({
       :dc => dc,
       :text => regionName,
       :containerWidth => regionNameWidth,
       :containerHeight => _fontHeight,
       :font => _font,
-      :scrollDirection => AvalancheUi.SCROLL_DIRECTION_HORIZONTAL,
     });
   }
 
@@ -122,8 +153,14 @@ public class DetailedForecastHeader {
     var totalHeight = _fontHeight * 2;
     var topY = _locY + (_height - totalHeight) / 2;
 
-    dc.drawBitmap(_locX + _width / 2 - _dateBitmapWidth / 2, topY, _dateBitmap);
+    if (_bitmap != null) {
+      dc.drawBitmap(_bitmapX0, topY, _bitmap);
+      return;
+    }
 
+    if (_dateText != null) {
+      _dateText.draw(dc, _locX, topY);
+    }
     if (_regionNameText != null) {
       _regionNameText.draw(dc, _regionNameX0, topY + _fontHeight);
     }
