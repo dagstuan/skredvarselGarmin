@@ -305,7 +305,7 @@ public class ForecastMenu extends Ui.CustomMenu {
       bufferedDc.clear();
 
       _titleIcon = getTitleIcon();
-      var icon = Ui.loadResource(_titleIcon);
+      var icon = $.loadResource(_titleIcon) as Ui.BitmapResource;
       var text = $.getOrLoadResourceString("Skredvarsel", :AppName);
 
       if (self has :drawTitleIconInline) {

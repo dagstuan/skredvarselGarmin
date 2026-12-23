@@ -39,7 +39,7 @@ var expositionsFont as Ui.FontResource?;
 
 function getExpositionsFont() as Ui.FontResource {
   if ($.expositionsFont == null) {
-    $.expositionsFont = Ui.loadResource($.Rez.Fonts.roboto) as Ui.FontResource;
+    $.expositionsFont = $.loadResource($.Rez.Fonts.roboto) as Ui.FontResource;
   }
   return $.expositionsFont;
 }

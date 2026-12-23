@@ -86,7 +86,7 @@ function resetStorageCacheIfRequired() {
 
     try {
       Storage.clearValues();
-    } catch (ex) {
+    } catch (ex instanceof Lang.Exception) {
       if ($.Debug) {
         $.log("Failed to reset storage cache.");
         ex.printStackTrace();

@@ -59,6 +59,8 @@ class DetailedForecastViewDelegate extends Ui.BehaviorDelegate {
     return true;
   }
 
+  // Not on watches without drag events, see DetailedForecastView.
+  (:hasDrag)
   public function onDrag(evt as Ui.DragEvent) as Boolean {
     $.noteUserInput();
     return _view.onDrag(evt);

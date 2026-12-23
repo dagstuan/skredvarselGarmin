@@ -34,7 +34,7 @@ public function updateSkredvarselComplication() {
     } else if ($.Debug) {
       $.log("updateComplication method not found on complications.");
     }
-  } catch (ex) {
+  } catch (ex instanceof Lang.Exception) {
     if ($.Debug) {
       $.log(
         Lang.format("Failed to update complication. Error was: $1$", [

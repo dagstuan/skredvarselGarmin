@@ -196,8 +196,7 @@ public class WidgetView extends Ui.View {
 
     if (_titleIcon == null) {
       _titleIcon =
-        Ui.loadResource($.getIconResourceForForecastMenu()) as
-        Ui.BitmapResource;
+        $.loadResource($.getIconResourceForForecastMenu()) as Ui.BitmapResource;
     }
     var iconX = _width / 2 - $.getHalfWidthDangerLevelIcon();
     dc.drawBitmap(iconX, 10, _titleIcon);

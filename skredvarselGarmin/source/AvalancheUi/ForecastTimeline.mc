@@ -13,7 +13,7 @@ module AvalancheUi {
         ? $.Rez.Drawables.LocationIcon20
         : $.Rez.Drawables.LocationIcon13;
 
-    return Ui.loadResource(resourceId) as Ui.BitmapResource;
+    return $.loadResource(resourceId) as Ui.BitmapResource;
   }
 
   (:glance)
