@@ -1,3 +1,5 @@
+using System.Net;
+
 using Polly;
 using Polly.Extensions.Http;
 using Polly.Timeout;
@@ -42,6 +44,18 @@ public static class RefitConfiguration
             .AddPolicyHandler(timeoutPolicy)
             .AddHttpMessageHandler<VippsAuthenticatedHttpClientHandler>();
 
+        // Ask for compressed answers: the forecasts are JSON, several times larger uncompressed.
+        static SocketsHttpHandler Decompressing() => new()
+        {
+            AutomaticDecompression = DecompressionMethods.All,
+        };
+        static SocketsHttpHandler LavinprognoserHandler()
+        {
+            var handler = Decompressing();
+            handler.MaxConnectionsPerServer = 10;
+            return handler;
+        }
+
         var varsomApiSettings = new RefitSettings
         {
             ContentSerializer = SystemTextJsonContentSerializer.ForContext(VarsomJsonContext.Default),
@@ -49,26 +63,21 @@ public static class RefitConfiguration
         };
         serviceCollection.AddRefitGeneratedClient<IVarsomApi>(varsomApiSettings)
             .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://api01.nve.no/hydrology/forecast/avalanche/v6.3.0/api"))
+            .ConfigurePrimaryHttpMessageHandler(Decompressing)
             .AddPolicyHandler(retryPolicy)
             .AddPolicyHandler(timeoutPolicy);
 
         serviceCollection.AddTransient<LavinprognoserLoggingHandler>();
         serviceCollection.AddRefitGeneratedClient<ILavinprognoserWfsApi>(LavinprognoserRefitSettings)
             .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://nvgis.naturvardsverket.se/geoserver/lavinprognoser/"))
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                MaxConnectionsPerServer = 10,
-            })
+            .ConfigurePrimaryHttpMessageHandler(LavinprognoserHandler)
             .AddHttpMessageHandler<LavinprognoserLoggingHandler>()
             .AddPolicyHandler(retryPolicy)
             .AddPolicyHandler(timeoutPolicy);
 
         serviceCollection.AddRefitGeneratedClient<ILavinprognoserWebsiteApi>(LavinprognoserRefitSettings)
             .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://www.lavinprognoser.se/"))
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                MaxConnectionsPerServer = 10,
-            })
+            .ConfigurePrimaryHttpMessageHandler(LavinprognoserHandler)
             .AddPolicyHandler(retryPolicy)
             .AddPolicyHandler(timeoutPolicy);
 
