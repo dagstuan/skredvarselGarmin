@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
-import { usePathForCurrentLanguage } from "../routes";
+import { usePathForCurrentLanguage, watchKeySearch } from "../paths";
 
 export const useEmailLogin = (watchKey: string | null) => {
   const { t } = useTranslation();
@@ -19,10 +19,13 @@ export const useEmailLogin = (watchKey: string | null) => {
   const [error, setError] = useState<string | undefined>();
 
   const { mutate, isPending } = useMutation({
-    mutationFn: (config: { email: string; watchKey: string | null }) =>
-      api.post(
-        `/email-login-send?email=${config.email}&returnUrl=${pathFor("account")}${config.watchKey ? `?watchKey=${config.watchKey}` : ""}`,
-      ),
+    mutationFn: (email: string) =>
+      api.post("/email-login-send", null, {
+        params: {
+          email,
+          returnUrl: pathFor("account", { search: watchKeySearch(watchKey) }),
+        },
+      }),
     onSuccess: () => {
       setShowSentEmail(true);
     },
@@ -34,7 +37,7 @@ export const useEmailLogin = (watchKey: string | null) => {
     if (!email) {
       setError(t(($) => $.login.emailRequired));
     } else {
-      mutate({ email, watchKey });
+      mutate(email);
     }
   };
 

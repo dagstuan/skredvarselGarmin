@@ -184,17 +184,40 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
+    // Public pages are prerendered at build time (React Router, Frontend/react-router.config.ts).
+    // Serve their HTML, and the app shell (__spa-fallback.html) for every other page.
+    app.Use(async (context, next) =>
+    {
+        if (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+        {
+            var fileProvider = app.Environment.WebRootFileProvider;
+            var file = PrerenderedPages.Resolve(
+                context.Request.Path.Value,
+                path => fileProvider.GetFileInfo(path).Exists);
+            if (file is not null)
+            {
+                // Routing already matched the fallback below; clear it so the static
+                // file middleware serves the file instead.
+                context.Request.Path = file;
+                context.SetEndpoint(null);
+            }
+        }
+
+        await next();
+    });
     app.UseStaticFiles(new StaticFileOptions
     {
         OnPrepareResponse = ctx =>
         {
-            if (!ctx.File.Name.EndsWith(".html"))
+            // Files under /assets/ have a content hash in their name. Others (the
+            // pages, robots.txt, sitemap.xml, og-image.jpg) keep their name.
+            if (ctx.Context.Request.Path.StartsWithSegments("/assets"))
             {
                 ctx.Context.Response.Headers.Append("Cache-Control", $"public, max-age=31536000");
             }
         },
     });
-    app.MapFallbackToFile("index.html");
+    app.MapFallbackToFile("__spa-fallback.html");
 }
 
 app.Run();

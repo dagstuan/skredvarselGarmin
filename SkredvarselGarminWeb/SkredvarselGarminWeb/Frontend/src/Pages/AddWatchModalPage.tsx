@@ -1,21 +1,26 @@
+import { routeMeta } from "../meta";
+import type { AppRouteHandle } from "../paths";
 import { BuySubscriptionModal } from "../Components/BuySubscriptionModal";
 import { useTranslation } from "react-i18next";
 
-export const Component = () => {
+export const handle: AppRouteHandle = { routeKey: "addWatch" };
+export const meta = routeMeta("addWatch");
+
+const Page = () => {
   const { t } = useTranslation();
 
   return (
     <BuySubscriptionModal
-      headerText={t(($) => $.buySubscription.title)}
+      headerText={t(($) => $.account.watches.addWatchLabel)}
       informationElement={
-        <>
-          {t(($) => $.buySubscription.addWatchLine1)}
-          <br />
-          <br />
-          {t(($) => $.buySubscription.addWatchLine2)}
-        </>
+        <div className="flex flex-col gap-2">
+          <p>{t(($) => $.buySubscription.addWatchLine1)}</p>
+          <p>{t(($) => $.buySubscription.addWatchLine2)}</p>
+        </div>
       }
       showLogin
     />
   );
 };
+
+export default Page;

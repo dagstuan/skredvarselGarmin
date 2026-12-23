@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../api";
-import { queryClient } from "../main";
+import { queryClient } from "../queryClient";
 import { Subscription } from "../types";
 
 const fetchSubscription = async () =>

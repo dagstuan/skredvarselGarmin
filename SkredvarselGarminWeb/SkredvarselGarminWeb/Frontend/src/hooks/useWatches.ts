@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
-import { queryClient } from "../main";
+import { queryClient } from "../queryClient";
 import { Watch } from "../types";
 import { toast } from "../lib/toast";
 import { AxiosError } from "axios";

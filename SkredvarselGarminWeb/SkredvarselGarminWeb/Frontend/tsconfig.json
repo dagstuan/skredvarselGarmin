@@ -18,6 +18,6 @@
     },
     "types": ["node"]
   },
-  "include": ["src"],
+  "include": ["src", "react-router.config.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

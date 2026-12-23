@@ -20,7 +20,6 @@ export const EmailLoginForm = (props: EmailLoginFormProps) => {
       <div className="space-y-2">
         <Input
           type="email"
-          className="bg-white"
           placeholder={t(($) => $.login.emailPlaceholder)}
           value={email}
           onChange={handleEmailInputChange}
@@ -28,14 +27,14 @@ export const EmailLoginForm = (props: EmailLoginFormProps) => {
           aria-describedby={error ? "email-error" : undefined}
         />
         {error && (
-          <p id="email-error" className="text-sm text-red-500">
+          <p id="email-error" className="text-sm font-medium text-destructive">
             {error}
           </p>
         )}
       </div>
       <Button
-        className="mt-2 w-full"
-        variant="green"
+        className="mt-3 h-11 w-full"
+        variant="default"
         isLoading={isLoading}
         type="submit"
       >

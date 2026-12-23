@@ -5,26 +5,17 @@ import {
   DialogHeader,
   DialogDescription,
 } from "./ui/dialog";
-import { Heading } from "./ui/heading";
 import { ReactElement, useState, useEffect } from "react";
-import { FaPaperPlane } from "react-icons/fa";
-import { Link as RouterLink, useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useEmailLogin } from "../hooks/useEmailLogin";
 import { useNavigateOnClose } from "../hooks/useNavigateOnClose";
 import { useNavigateToAccountIfLoggedIn } from "../hooks/useNavigateToAccountIfLoggedIn";
 import { useUser } from "../hooks/useUser";
-import { FacebookButton } from "./Buttons/FacebookButton";
-import { GoogleButton } from "./Buttons/GoogleButton";
-import { StripeButton } from "./Buttons/StripeButton";
-import { VippsButton } from "./Buttons/VippsButton";
-import { EmailLoginForm } from "./EmailLoginForm/EmailLoginForm";
-import { OrDivider } from "./OrDivider";
-import {
-  buildBackendUrl,
-  useCurrentLanguage,
-  usePathForCurrentLanguage,
-} from "../routes";
+import { BuyOptions } from "./BuyOptions";
+import { EmailSent } from "./LoginModal/EmailSent";
+import { LoginContent } from "./LoginModal/LoginContent";
+import { usePathForCurrentLanguage } from "../paths";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 type BuySubscriptionModalProps = {
@@ -36,17 +27,17 @@ type BuySubscriptionModalProps = {
 export const BuySubscriptionModal = (props: BuySubscriptionModalProps) => {
   const { t } = useTranslation();
   const pathFor = usePathForCurrentLanguage();
-  const language = useCurrentLanguage();
   const { headerText, informationElement, showLogin = false } = props;
 
   const resolvedHeaderText = headerText ?? t(($) => $.buySubscription.title);
   const resolvedInformationElement = informationElement ?? (
-    <>
-      {t(($) => $.buySubscription.infoLine1)}
-      <br />
-      {t(($) => $.buySubscription.infoLine2)}{" "}
-      {t(($) => $.buySubscription.infoLine3)}
-    </>
+    <div className="flex flex-col gap-1">
+      <p className="font-semibold">{t(($) => $.buySubscription.infoLine1)}</p>
+      <p>
+        {t(($) => $.buySubscription.infoLine2)}{" "}
+        {t(($) => $.buySubscription.infoLine3)}
+      </p>
+    </div>
   );
 
   const [searchParams] = useSearchParams();
@@ -87,7 +78,7 @@ export const BuySubscriptionModal = (props: BuySubscriptionModalProps) => {
         <div className="absolute top-3 right-14 z-10">
           <LanguageSwitcher buttonClassName="size-9 px-0 text-xl" />
         </div>
-        <DialogHeader className="w-full pb-4 pr-24">
+        <DialogHeader className="w-full pr-24 pb-4">
           <DialogTitle>{resolvedHeaderText}</DialogTitle>
           <DialogDescription className="sr-only">
             {t(($) => $.buySubscription.srDescription)}
@@ -95,92 +86,39 @@ export const BuySubscriptionModal = (props: BuySubscriptionModalProps) => {
         </DialogHeader>
         <div className="w-full">
           {!showSentEmail && (
-            <div className="flex flex-col gap-8 w-full items-center">
-              <div className="flex flex-col gap-5 items-center w-full">
-                {resolvedInformationElement && (
-                  <div className="w-full p-3 shadow-sm rounded-sm bg-gray-50">
-                    <p className="text-md text-left">
-                      {resolvedInformationElement}
-                    </p>
-                  </div>
-                )}
-
-                <div className="w-full flex flex-col">
-                  <VippsButton
-                    className="w-full"
-                    text={t(($) => $.buttons.vipps.buySubscriptionWith)}
-                    link={buildBackendUrl("/createVippsAgreement", language, {
-                      watchKey,
-                    })}
-                  />
+            <div className="flex w-full flex-col gap-6">
+              {resolvedInformationElement && (
+                <div className="rounded-xl bg-mist-100 p-4 text-left">
+                  {resolvedInformationElement}
                 </div>
+              )}
 
-                <div className="relative w-full">
-                  <OrDivider bgClassName="bg-white" />
-                </div>
-
-                <div className="w-full flex flex-col">
-                  <StripeButton
-                    className="w-full"
-                    link={buildBackendUrl(
-                      "/createStripeSubscription",
-                      language,
-                      {
-                        watchKey,
-                      },
-                    )}
-                  />
-                </div>
-              </div>
+              <BuyOptions watchKey={watchKey} />
+              <RouterLink
+                to={pathFor("salesConditions")}
+                className="self-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              >
+                {t(($) => $.salesConditions.title)}
+              </RouterLink>
 
               {showLogin && (
-                <div className="w-full bg-gray-100 px-4 pt-4 pb-8 rounded-md">
-                  <div className="w-full flex flex-col gap-5">
-                    <Heading as="h2" className="text-center font-bold text-xl">
-                      {t(($) => $.login.loginManageSubscription)}
-                    </Heading>
-                    <div className="w-full flex flex-col gap-4">
-                      <GoogleButton
-                        className="w-full"
-                        link={`/google-login?returnUrl=${pathFor("account")}${watchKey ? `?watchKey=${watchKey}` : ""}`}
-                      />
-                      <FacebookButton
-                        className="w-full"
-                        link={`/facebook-login?returnUrl=${pathFor("account")}${watchKey ? `?watchKey=${watchKey}` : ""}`}
-                      />
-                    </div>
-
-                    <OrDivider bgClassName="bg-gray-100" />
-                    <div className="w-full flex flex-col">
-                      <EmailLoginForm
-                        email={email}
-                        handleEmailInputChange={handleEmailInputChange}
-                        handleSubmit={handleSubmit}
-                        error={error}
-                        isLoading={isPending}
-                      />
-                    </div>
-                    <div className="flex justify-center">
-                      <RouterLink
-                        to={pathFor("faq", { hash: "vippslogin" })}
-                        className="hover:underline"
-                      >
-                        {t(($) => $.login.whyNoVippsLogin)}
-                      </RouterLink>
-                    </div>
-                  </div>
+                <div className="-mx-1 flex flex-col gap-5 rounded-2xl bg-mist-100 p-5 sm:p-6">
+                  <h2 className="text-center text-lg font-bold">
+                    {t(($) => $.login.loginManageSubscription)}
+                  </h2>
+                  <LoginContent
+                    watchKey={watchKey}
+                    email={email}
+                    handleEmailInputChange={handleEmailInputChange}
+                    handleSubmit={handleSubmit}
+                    error={error}
+                    isPending={isPending}
+                  />
                 </div>
               )}
             </div>
           )}
-          {showSentEmail && (
-            <div className="flex flex-col gap-6 pb-6 items-center">
-              <div className="flex items-center justify-center bg-green-500 text-white rounded-full w-28 h-28">
-                <FaPaperPlane className="w-16 h-16" />
-              </div>
-              <p>{t(($) => $.common.checkInbox)}</p>
-            </div>
-          )}
+          {showSentEmail && <EmailSent />}
         </div>
       </DialogPopup>
     </Dialog>

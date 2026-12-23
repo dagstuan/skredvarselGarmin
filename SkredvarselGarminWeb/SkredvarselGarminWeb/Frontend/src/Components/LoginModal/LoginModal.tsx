@@ -7,24 +7,19 @@ import {
 } from "../ui/dialog";
 import { useNavigateOnClose } from "../../hooks/useNavigateOnClose";
 import { LoginContent } from "./LoginContent";
-
-import { FaPaperPlane } from "react-icons/fa";
+import { EmailSent } from "./EmailSent";
 import { useEmailLogin } from "../../hooks/useEmailLogin";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 
-type LoginModalProps = {
-  loginText?: string;
-};
-
-export const LoginModal = (props: LoginModalProps) => {
+export const LoginModal = () => {
   const { t } = useTranslation();
-  const { loginText } = props;
 
   const { isClosing, onClose } = useNavigateOnClose("home");
   // Set by the backend when a magic link can't be used.
   const [searchParams] = useSearchParams();
   const linkError = searchParams.get("error");
+  const watchKey = searchParams.get("watchKey");
 
   const {
     email,
@@ -33,7 +28,7 @@ export const LoginModal = (props: LoginModalProps) => {
     handleEmailInputChange,
     handleSubmit,
     isPending,
-  } = useEmailLogin(null);
+  } = useEmailLogin(watchKey);
 
   return (
     <Dialog open={!isClosing} onOpenChange={(open) => !open && onClose()}>
@@ -50,9 +45,12 @@ export const LoginModal = (props: LoginModalProps) => {
               : t(($) => $.login.emailSentDescription)}
           </DialogDescription>
         </DialogHeader>
-        <div className="w-full pb-4 max-w-sm">
+        <div className="w-full max-w-sm pb-2">
           {!showSentEmail && linkError && (
-            <p role="alert" className="mb-6 text-sm text-red-500 text-center">
+            <p
+              role="alert"
+              className="mb-6 rounded-lg bg-destructive/8 p-3 text-center text-sm font-medium text-destructive"
+            >
               {linkError === "expired"
                 ? t(($) => $.login.linkExpired)
                 : t(($) => $.login.linkInvalid)}
@@ -60,7 +58,7 @@ export const LoginModal = (props: LoginModalProps) => {
           )}
           {!showSentEmail && (
             <LoginContent
-              loginText={loginText}
+              watchKey={watchKey}
               email={email}
               handleEmailInputChange={handleEmailInputChange}
               handleSubmit={handleSubmit}
@@ -68,14 +66,7 @@ export const LoginModal = (props: LoginModalProps) => {
               isPending={isPending}
             />
           )}
-          {showSentEmail && (
-            <div className="flex flex-col gap-6 items-center">
-              <div className="flex items-center justify-center bg-green-500 text-white rounded-full w-28 h-28">
-                <FaPaperPlane className="w-16 h-16" />
-              </div>
-              <p>{t(($) => $.common.checkInbox)}</p>
-            </div>
-          )}
+          {showSentEmail && <EmailSent />}
         </div>
       </DialogPopup>
     </Dialog>

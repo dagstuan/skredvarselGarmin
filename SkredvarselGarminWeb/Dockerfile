@@ -28,5 +28,5 @@ FROM mcr.microsoft.com/dotnet/aspnet:11.0.1
 EXPOSE 8080
 WORKDIR /app
 COPY --from=backend /app/publish ./
-COPY --from=frontend /app/SkredvarselGarminWeb/Frontend/dist ./wwwroot
+COPY --from=frontend /app/SkredvarselGarminWeb/Frontend/build/client ./wwwroot
 ENTRYPOINT ["dotnet", "SkredvarselGarminWeb.dll", "--urls", "http://*:8080"]

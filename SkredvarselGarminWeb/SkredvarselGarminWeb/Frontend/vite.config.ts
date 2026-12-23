@@ -1,5 +1,5 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
+import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { imagetools } from "vite-imagetools";
 import https from "https";
@@ -9,6 +9,38 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// `pnpm preview` serves the build like the backend does (Program.cs,
+// Helpers/PrerenderedPages.cs): a page path gets its prerendered
+// <path>/index.html, and other paths without a file get the app shell. Vite's
+// own fallback serves the root index.html, the Norwegian front page, for every
+// path without a trailing slash, so React hydrated other routes over the front
+// page's HTML (React error #418).
+const servePagesLikeBackend = (): Plugin => ({
+  name: "serve-pages-like-backend",
+  configurePreviewServer(server) {
+    const clientDir = path.resolve(__dirname, server.config.build.outDir);
+    server.middlewares.use((req, _res, next) => {
+      const url = new URL(req.url ?? "/", "http://localhost");
+      const pathname = decodeURIComponent(url.pathname);
+      const trimmed = pathname.replace(/\/+$/, "");
+      const lastSegment = trimmed.slice(trimmed.lastIndexOf("/") + 1);
+      if (
+        (req.method === "GET" || req.method === "HEAD") &&
+        !pathname.includes("..") &&
+        !lastSegment.includes(".") &&
+        !pathname.startsWith("/api/")
+      ) {
+        const page = `${trimmed}/index.html`;
+        req.url =
+          (fs.existsSync(path.join(clientDir, page))
+            ? page
+            : "/__spa-fallback.html") + url.search;
+      }
+      next();
+    });
+  },
+});
 
 // Get base folder for certificates.
 const baseFolder =
@@ -25,8 +57,14 @@ const certFilePath = path.join(baseFolder, `${certificateName}.pem`);
 const keyFilePath = path.join(baseFolder, `${certificateName}.key`);
 
 // https://vitejs.dev/config/
-export default defineConfig(async () => {
+export default defineConfig(async ({ isPreview }) => {
+  // The preview server (`pnpm preview`, and React Router's prerendering, which
+  // fetches the pages from it over plain HTTP) runs without a certificate; it
+  // would otherwise take server.https.
+  const useHttps = !isPreview;
+
   if (
+    useHttps &&
     process.env.NODE_ENV !== "production" &&
     (!fs.existsSync(certFilePath) || !fs.existsSync(keyFilePath))
   ) {
@@ -54,34 +92,29 @@ export default defineConfig(async () => {
   }
 
   return {
-    plugins: [react(), tailwindcss(), imagetools()],
+    plugins: [
+      reactRouter(),
+      tailwindcss(),
+      imagetools(),
+      servePagesLikeBackend(),
+    ],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
       },
     },
     build: {
-      rollupOptions: {
-        output: {
-          manualChunks(id: string) {
-            // creating a chunk to react routes deps. Reducing the vendor chunk size
-            if (
-              id.includes("react-router-dom") ||
-              id.includes("@remix-run") ||
-              id.includes("react-router")
-            ) {
-              return "@react-router";
-            }
-          },
-        },
-      },
+      license: { fileName: "frontend-licenses.txt" },
     },
     server: {
+      port: 5173,
       strictPort: true,
-      https: {
-        cert: certFilePath,
-        key: keyFilePath,
-      },
+      https: useHttps
+        ? {
+            cert: certFilePath,
+            key: keyFilePath,
+          }
+        : undefined,
       proxy: {
         "^/(vipps|google|facebook|logout|stripe|email).*": {
           target: "https://localhost:8080",

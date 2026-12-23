@@ -1,7 +1,7 @@
-import { Heading } from "../ui/heading";
 import { Spinner } from "../ui/spinner";
 import { useAdminData } from "../../hooks/useAdminData";
 import { useTranslation } from "react-i18next";
+import { PageLayout } from "../PageLayout";
 
 export const AdminPage = () => {
   const { t } = useTranslation();
@@ -15,61 +15,33 @@ export const AdminPage = () => {
     );
   }
 
+  const stats = [
+    ["numberOfUsers", adminData.numUsers],
+    ["watches", adminData.watches],
+    ["staleUsers", adminData.staleUsers.length],
+    ["activeAgreements", adminData.activeAgreements],
+    ["unsubscribedAgreements", adminData.unsubscribedAgreements],
+    [
+      "activeOrUnsubscribedAgreements",
+      adminData.activeOrUnsubscribedAgreements,
+    ],
+  ] as const;
+
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
-      <Heading as="h1" className="mb-10">
-        {t(($) => $.admin.title)}
-      </Heading>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-5">
-        <div className="flex flex-col">
-          <dt className="text-sm font-medium text-gray-500">
-            {t(($) => $.admin.numberOfUsers)}
-          </dt>
-          <dd className="text-3xl font-bold">{adminData.numUsers}</dd>
-        </div>
-
-        <div className="flex flex-col">
-          <dt className="text-sm font-medium text-gray-500">
-            {t(($) => $.admin.watches)}
-          </dt>
-          <dd className="text-3xl font-bold">{adminData.watches}</dd>
-        </div>
-
-        <div className="flex flex-col">
-          <dt className="text-sm font-medium text-gray-500">
-            {t(($) => $.admin.staleUsers)}
-          </dt>
-          <dd className="text-3xl font-bold">{adminData.staleUsers.length}</dd>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="flex flex-col">
-          <dt className="text-sm font-medium text-gray-500">
-            {t(($) => $.admin.activeAgreements)}
-          </dt>
-          <dd className="text-3xl font-bold">{adminData.activeAgreements}</dd>
-        </div>
-
-        <div className="flex flex-col">
-          <dt className="text-sm font-medium text-gray-500">
-            {t(($) => $.admin.unsubscribedAgreements)}
-          </dt>
-          <dd className="text-3xl font-bold">
-            {adminData.unsubscribedAgreements}
-          </dd>
-        </div>
-
-        <div className="flex flex-col">
-          <dt className="text-sm font-medium text-gray-500">
-            {t(($) => $.admin.activeOrUnsubscribedAgreements)}
-          </dt>
-          <dd className="text-3xl font-bold">
-            {adminData.activeOrUnsubscribedAgreements}
-          </dd>
-        </div>
-      </div>
-    </div>
+    <PageLayout title={t(($) => $.admin.title)}>
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
+        {stats.map(([label, value]) => (
+          <div
+            key={label}
+            className="flex flex-col-reverse gap-1 rounded-2xl bg-card p-5 ring-1 ring-border"
+          >
+            <dt className="text-sm font-medium text-muted-foreground">
+              {t(($) => $.admin[label])}
+            </dt>
+            <dd className="text-3xl font-extrabold tracking-tight">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </PageLayout>
   );
 };

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import {
@@ -11,9 +11,10 @@ import {
 import { supportedLanguages, type AppLanguage } from "../i18n/resources";
 import {
   buildLocalizedPath,
+  hreflangCodes,
   useCurrentLanguage,
   useCurrentRouteKey,
-} from "../routes";
+} from "../paths";
 
 const languageOptions: Record<AppLanguage, { label: string; flag: string }> = {
   no: {
@@ -52,10 +53,7 @@ export const LanguageSwitcher = ({
             type="button"
             variant="ghost"
             size="default"
-            className={cn(
-              "h-10 min-w-10 rounded-md px-3 text-2xl",
-              buttonClassName,
-            )}
+            className={cn("h-10 min-w-10 px-3 text-2xl", buttonClassName)}
             aria-label={t(($) => $.languageSwitcher.label)}
             title={currentOption.label}
           />
@@ -76,7 +74,7 @@ export const LanguageSwitcher = ({
           return (
             <PopoverClose
               key={language}
-              lang={language === "no" ? "nb" : language}
+              lang={hreflangCodes[language]}
               aria-current={isCurrentLanguage ? "true" : undefined}
               className={cn(
                 "flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:bg-muted",

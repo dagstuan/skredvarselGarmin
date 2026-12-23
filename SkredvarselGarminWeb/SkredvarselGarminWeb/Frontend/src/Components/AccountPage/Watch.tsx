@@ -1,4 +1,4 @@
-import { BsWatch, BsTrash } from "react-icons/bs";
+import { Trash2Icon, WatchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useRemoveWatch } from "../../hooks/useWatches";
 import { Watch as WatchType } from "../../types";
@@ -13,18 +13,18 @@ export const Watch = ({ watch: { name, id } }: WatchProps) => {
   const removeWatch = useRemoveWatch();
 
   return (
-    <div className="flex items-center py-2 px-4">
-      <div className="flex items-center justify-center w-8 h-8 rounded-full">
-        <BsWatch className="w-5 h-5" />
-      </div>
+    <div className="flex items-center gap-3 py-2 pr-2 pl-3">
+      <span className="flex size-9 items-center justify-center rounded-full bg-mist-100 text-night-700">
+        <WatchIcon className="size-5" aria-hidden="true" />
+      </span>
       <p className="flex-1 font-semibold">{name}</p>
       <Button
-        variant="red"
+        variant="destructive"
         size="icon"
         onClick={() => removeWatch.mutate(id)}
         aria-label={t(($) => $.account.watches.deleteAriaLabel, { name })}
       >
-        <BsTrash />
+        <Trash2Icon />
       </Button>
     </div>
   );

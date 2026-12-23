@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const getToastClasses = (type?: string) => {
   switch (type) {
     case "success":
-      return "border-brand-green-500/20 bg-card";
+      return "border-success/20 bg-card";
     case "error":
       return "border-destructive/20 bg-card";
     default:
@@ -34,11 +34,11 @@ const getToastIcon = (type?: string) => {
 const getToastIconClasses = (type?: string) => {
   switch (type) {
     case "success":
-      return "bg-brand-green-500 text-white";
+      return "bg-success text-white";
     case "error":
       return "bg-destructive text-white";
     default:
-      return "bg-brand-blue-500 text-white";
+      return "bg-rain-700 text-white";
   }
 };
 
