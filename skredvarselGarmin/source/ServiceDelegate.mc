@@ -22,6 +22,19 @@ class ServiceDelegate extends System.ServiceDelegate {
   }
 
   public function onTemporalEvent() as Void {
+    // Before anything writes to Storage. The app doesn't register the event on
+    // these watches, but older versions did, and the simulator can start this
+    // without it.
+    if (!$.canStoreInBackground()) {
+      if ($.Debug) {
+        $.log("No background storage support. Removing temporal event.");
+      }
+
+      Background.deleteTemporalEvent();
+      Background.exit(null);
+      return;
+    }
+
     // Here and at the app start rather than in onStart, which also runs
     // for the glance.
     $.resetStorageCacheIfRequired();

@@ -34,17 +34,10 @@ function requestBackgroundFetchNow() as Void {
 // and when the settings change.
 (:glance)
 function registerTemporalEvent() {
-  var monkeyVersion = System.getDeviceSettings().monkeyVersion;
-  if (
-    monkeyVersion[0] < 4 &&
-    !(monkeyVersion[0] >= 3 && monkeyVersion[1] >= 2)
-  ) {
+  if (!$.canStoreInBackground()) {
     if ($.Debug) {
       $.log(
-        Lang.format(
-          "Api version $1$.$2$.$3$. No background storage support. Skipping temporal event registration.",
-          monkeyVersion
-        )
+        "No background storage support. Skipping temporal event registration."
       );
     }
     return;
