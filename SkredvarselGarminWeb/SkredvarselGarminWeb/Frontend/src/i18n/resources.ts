@@ -129,7 +129,7 @@ const no = {
         "Du har sagt opp abonnementet ditt. Du har fortsatt tilgang frem til {{date}}.",
       reactivate: "Behold abonnementet",
       active: "Du har registrert et abonnement på appen. Tusen takk!",
-      renewsOn: "Abonnementet fornyes automatisk {{date}}",
+      renewsOn: "Abonnementet fornyes automatisk {{date}}.",
       cancel: "Avslutt abonnement",
     },
     watches: {
@@ -272,7 +272,7 @@ const en = {
         "You have canceled your subscription. You still have access until {{date}}.",
       reactivate: "Keep subscription",
       active: "You have a subscription registered for the app. Thank you!",
-      renewsOn: "The subscription renews automatically on {{date}}",
+      renewsOn: "The subscription renews automatically on {{date}}.",
       cancel: "Cancel subscription",
     },
     watches: {
@@ -416,7 +416,7 @@ const sv = {
         "Du har sagt upp ditt abonnemang. Du har fortfarande tillgång fram till den {{date}}.",
       reactivate: "Behåll abonnemanget",
       active: "Du har ett abonnemang registrerat för appen. Tack!",
-      renewsOn: "Abonnemanget förnyas automatiskt den {{date}}",
+      renewsOn: "Abonnemanget förnyas automatiskt den {{date}}.",
       cancel: "Avsluta abonnemang",
     },
     watches: {
