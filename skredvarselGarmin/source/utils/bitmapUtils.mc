@@ -59,7 +59,7 @@ function newPageBitmap(options as Dictionary) as Gfx.BufferedBitmap? {
     var bitmap = null;
     try {
       bitmap = $.newBufferedBitmap(options);
-    } catch (ex) {
+    } catch (ex instanceof Lang.Exception) {
       if ($.Debug) {
         $.log(
           Lang.format("No bitmap for $1$: $2$", [options, ex.getErrorMessage()])

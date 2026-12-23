@@ -16,7 +16,9 @@ var glanceNeedsReload as Lang.Boolean = true;
 // then. The watch can call onUpdate often while the glance is visible:
 // devices with enough glance memory draw into a buffered bitmap once and
 // then only copy it.
-(:glance)
+//
+// Left out on the gpsmap66, which has no glances (see monkey.jungle).
+(:glance,:hasGlance)
 class GlanceView extends Ui.GlanceView {
   // Loaded by load(). Null if there is no forecast to show.
   private var _forecast as SimpleAvalancheForecast?;

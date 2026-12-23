@@ -141,7 +141,7 @@ var startupWorkDone as Boolean = false;
 // forecast (see onPosition).
 var forecastMenu as ForecastMenu?;
 // Where the watch is, from a GPS fix not handled yet (see onPosition).
-var gpsPosition as Array?;
+var gpsPosition as [Double, Double]?;
 
 // Startup work that doesn't need to be done before the first view is drawn:
 // the complication update and the position check took about 110 ms of the
@@ -282,7 +282,7 @@ class skredvarselGarminApp extends Application.AppBase {
   // the glances. The background sync is registered by itself, when the app
   // starts and when the settings change instead, and the GPS is only used by
   // the app (see requestGpsFix).
-  (:glance)
+  (:glance,:hasGlance)
   public function getGlanceView() {
     return [new GlanceView()];
   }
