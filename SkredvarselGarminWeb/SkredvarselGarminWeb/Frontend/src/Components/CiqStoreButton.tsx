@@ -10,6 +10,7 @@ type CiqStoreButtonProps = {
   className?: string;
 };
 
+// As tall as the large buttons (ui/button.tsx), which it stands next to.
 export const CiqStoreButton = ({ className }: CiqStoreButtonProps) => {
   const { t } = useTranslation();
 
@@ -19,12 +20,12 @@ export const CiqStoreButton = ({ className }: CiqStoreButtonProps) => {
       rel="noopener noreferrer"
       href={ciqStoreUrl}
       className={cn(
-        "inline-flex h-14 w-max items-center gap-3 rounded-full bg-white py-2 pr-6 pl-3 text-night-900 shadow-lg shadow-night-950/20 ring-1 ring-night-900/10 transition hover:-translate-y-px hover:shadow-xl focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none",
+        "inline-flex h-12 w-max items-center gap-2.5 rounded-full bg-white pr-6 pl-2 text-night-900 shadow-lg shadow-night-950/20 ring-1 ring-night-900/10 transition hover:-translate-y-px hover:shadow-xl focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none",
         className,
       )}
     >
       <img
-        className="size-9 shrink-0 rounded-full bg-night-900 object-contain p-1"
+        className="size-8 shrink-0 rounded-full bg-night-900 object-contain p-1"
         src={ciqLogo.src}
         width={ciqLogo.width}
         height={ciqLogo.height}
