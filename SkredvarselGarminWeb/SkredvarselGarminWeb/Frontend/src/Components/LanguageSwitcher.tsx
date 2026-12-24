@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
+import { FlagIcon } from "./Icons/FlagIcon";
 import { Button } from "./ui/button";
 import {
   Popover,
@@ -16,19 +17,10 @@ import {
   useCurrentRouteKey,
 } from "../paths";
 
-const languageOptions: Record<AppLanguage, { label: string; flag: string }> = {
-  no: {
-    label: "Norsk",
-    flag: "🇳🇴",
-  },
-  en: {
-    label: "English",
-    flag: "🇬🇧",
-  },
-  sv: {
-    label: "Svenska",
-    flag: "🇸🇪",
-  },
+const languageLabels: Record<AppLanguage, string> = {
+  no: "Norsk",
+  en: "English",
+  sv: "Svenska",
 };
 
 type LanguageSwitcherProps = {
@@ -43,7 +35,6 @@ export const LanguageSwitcher = ({
   const location = useLocation();
   const currentLanguage = useCurrentLanguage();
   const currentRouteKey = useCurrentRouteKey();
-  const currentOption = languageOptions[currentLanguage];
 
   return (
     <Popover>
@@ -55,13 +46,11 @@ export const LanguageSwitcher = ({
             size="default"
             className={cn("h-10 min-w-10 px-3 text-2xl", buttonClassName)}
             aria-label={t(($) => $.languageSwitcher.label)}
-            title={currentOption.label}
+            title={languageLabels[currentLanguage]}
           />
         }
       >
-        <span className="leading-none" aria-hidden="true">
-          {currentOption.flag}
-        </span>
+        <FlagIcon language={currentLanguage} />
       </PopoverTrigger>
       <PopoverContent
         collisionAvoidance={{ align: "shift" }}
@@ -69,7 +58,6 @@ export const LanguageSwitcher = ({
       >
         {supportedLanguages.map((language) => {
           const isCurrentLanguage = language === currentLanguage;
-          const option = languageOptions[language];
 
           return (
             <PopoverClose
@@ -93,10 +81,10 @@ export const LanguageSwitcher = ({
                 );
               }}
             >
-              <span className="text-lg leading-none" aria-hidden="true">
-                {option.flag}
+              <span className="text-lg">
+                <FlagIcon language={language} />
               </span>
-              <span className="font-medium">{option.label}</span>
+              <span className="font-medium">{languageLabels[language]}</span>
             </PopoverClose>
           );
         })}
