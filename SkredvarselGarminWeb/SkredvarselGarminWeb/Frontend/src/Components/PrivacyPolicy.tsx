@@ -35,6 +35,11 @@ export const PrivacyPolicy = () => {
         <p>{t(($) => $.privacy.collectedInfo.paragraph)}</p>
       </PageSection>
 
+      <PageSection title={t(($) => $.privacy.statistics.title)}>
+        <p>{t(($) => $.privacy.statistics.paragraph1)}</p>
+        <p>{t(($) => $.privacy.statistics.paragraph2)}</p>
+      </PageSection>
+
       <PageSection title={t(($) => $.privacy.cookies.title)}>
         <p>{t(($) => $.privacy.cookies.paragraph1)}</p>
         <p>{t(($) => $.privacy.cookies.paragraph2)}</p>

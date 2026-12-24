@@ -121,6 +121,13 @@ export const privacySv = {
     paragraph:
       "När du loggar in får vi ditt namn och din e-postadress från den inloggningsmetod du väljer: e-post, Google eller Facebook. Om du köper ett abonnemang utan att vara inloggad får vi samma uppgifter från Vipps eller Stripe. Vi lagrar namn och e-postadress så att du senare kan logga in, se status för ditt abonnemang och säga upp det vid behov.",
   },
+  statistics: {
+    title: "Besöksstatistik",
+    paragraph1:
+      "Vi använder statistikverktyget Umami, som vi driver själva på stats.skredvarsel.app, för att se hur många som besöker webbplatsen och vilka sidor som används. Vi registrerar vilka sidor du besöker och när, vilken sida du kom från, webbläsare, operativsystem, enhetstyp, skärmstorlek, språk och ungefärlig plats (land, region och stad).",
+    paragraph2:
+      "Umami använder inte kakor. Din IP-adress används för att hitta ungefärlig plats och för att skapa en kod som skiljer besök från varandra, men den lagras inte i statistiken. Statistiken kopplas inte till ditt användarkonto, och vi delar den inte med andra eller använder den för marknadsföring.",
+  },
   cookies: {
     title: "Kakor",
     paragraph1:
