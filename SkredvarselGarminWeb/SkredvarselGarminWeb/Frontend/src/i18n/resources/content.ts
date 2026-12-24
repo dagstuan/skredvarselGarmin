@@ -121,6 +121,13 @@ export const privacyNo = {
     paragraph:
       "Når du logger inn, får vi navn og e-postadresse fra innloggingsmetoden du velger: e-post, Google eller Facebook. Kjøper du et abonnement uten å være logget inn, får vi de samme opplysningene fra Vipps eller Stripe. Vi lagrer navn og e-postadresse slik at du senere kan logge inn, hente status for abonnementet ditt og si det opp ved behov.",
   },
+  statistics: {
+    title: "Besøksstatistikk",
+    paragraph1:
+      "Vi bruker statistikkverktøyet Umami, som vi drifter selv på stats.skredvarsel.app, for å se hvor mange som besøker nettstedet og hvilke sider som blir brukt. Vi registrerer hvilke sider du besøker og når, hvilken side du kom fra, nettleser, operativsystem, enhetstype, skjermstørrelse, språk og omtrentlig sted (land, region og by).",
+    paragraph2:
+      "Umami bruker ikke informasjonskapsler. IP-adressen din brukes til å finne omtrentlig sted og til å lage en kode som skiller besøk fra hverandre, men lagres ikke i statistikken. Statistikken kobles ikke til brukerkontoen din, og vi deler den ikke med andre eller bruker den til markedsføring.",
+  },
   cookies: {
     title: "Informasjonskapsler",
     paragraph1:
@@ -328,6 +335,13 @@ export const privacyEn = {
     title: "What information do we collect?",
     paragraph:
       "When you log in, we receive your name and email address from the login method you choose: email, Google or Facebook. If you buy a subscription without being logged in, we receive the same information from Vipps or Stripe. We store your name and email address so that you can later log in, see the status of your subscription and cancel it if needed.",
+  },
+  statistics: {
+    title: "Visitor statistics",
+    paragraph1:
+      "We use the statistics tool Umami, which we run ourselves at stats.skredvarsel.app, to see how many people visit the website and which pages are used. We record which pages you visit and when, which page you came from, your browser, operating system, device type, screen size, language and approximate location (country, region and city).",
+    paragraph2:
+      "Umami does not use cookies. Your IP address is used to find your approximate location and to create a code that tells visits apart, but it is not stored in the statistics. The statistics are not linked to your user account, and we do not share them with others or use them for marketing.",
   },
   cookies: {
     title: "Cookies",

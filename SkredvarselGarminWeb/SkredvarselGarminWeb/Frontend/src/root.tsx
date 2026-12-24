@@ -17,6 +17,7 @@ import {
   useCurrentLanguage,
 } from "./paths";
 import { queryClient } from "./queryClient";
+import { siteOrigin, umami } from "./site";
 
 // The root route: the HTML document, the providers, and the nav and footer
 // around every page. The route modules in Pages/ set their own title and meta
@@ -35,6 +36,15 @@ export const Layout = ({ children }: { children: ReactNode }) => {
         <link rel="icon" type="image/svg+xml" href="/avalanche_icon.svg" />
         <Meta />
         <Links />
+        {/* Counts page views, also on client-side navigation. Only on the real
+            domain, and without the query string, which can hold a watch's code. */}
+        <script
+          defer
+          src={umami.scriptUrl}
+          data-website-id={umami.websiteId}
+          data-domains={new URL(siteOrigin).hostname}
+          data-exclude-search="true"
+        />
       </head>
       <body>
         {children}

@@ -302,6 +302,10 @@ Uses `vite-imagetools` for responsive images. Photos and screenshots go through 
 import imageMeta from "./image.jpg?w=400;800&format=webp;jpg&as=meta:width;height;src";
 ```
 
+### Visitor Statistics
+
+Self-hosted Umami at `stats.skredvarsel.app`. The tracker script is in `Layout` in [src/root.tsx](src/root.tsx), with its settings in [src/site.ts](src/site.ts). It only reports from `skredvarsel.app`, and leaves out query strings because `?watchKey=` identifies a watch.
+
 ### HTTPS Development
 
 Vite automatically generates ASP.NET dev certificates (`~/.aspnet/https/frontend.pem`) for HTTPS development.
@@ -338,7 +342,7 @@ toast.error(t(($) => $.account.watches.addFailed));
 - [src/routes.ts](src/routes.ts) - The route config
 - [src/paths.ts](src/paths.ts) - Localized route segments and link helpers
 - [src/meta.ts](src/meta.ts) - Title, meta tags and JSON-LD
-- [src/site.ts](src/site.ts) - The canonical origin and the links to the sister sites
+- [src/site.ts](src/site.ts) - The canonical origin, the Umami settings and the links to the sister sites
 - [src/i18n/resources.ts](src/i18n/resources.ts) - Translations
 - [src/api.ts](src/api.ts) - Axios instance
 - [src/types.ts](src/types.ts) - TypeScript type definitions

@@ -5,6 +5,13 @@ import { buildLocalizedPath } from "./paths";
 // sitemap use it on every host.
 export const siteOrigin = "https://skredvarsel.app";
 
+// Umami, the self-hosted visitor statistics. The website ID is public; it is in
+// the page's HTML. root.tsx loads the tracker.
+export const umami = {
+  scriptUrl: "https://stats.skredvarsel.app/script.js",
+  websiteId: "80f65ebc-e05b-4126-88e6-86a54e643f16",
+};
+
 // The developer's other sites. They use the same language prefixes as this
 // one, so the links open in the reader's language. Klokkekart has no Swedish
 // and gets English instead.
