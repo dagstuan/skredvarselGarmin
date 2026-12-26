@@ -19,7 +19,7 @@ export const GetStarted = () => {
               <li key={title} className="flex gap-4">
                 <span
                   aria-hidden="true"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-night-900 font-bold text-white"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-night-900 font-bold text-white dark:bg-night-700"
                 >
                   {index + 1}
                 </span>

@@ -34,9 +34,9 @@ const getToastIcon = (type?: string) => {
 const getToastIconClasses = (type?: string) => {
   switch (type) {
     case "success":
-      return "bg-success text-white";
+      return "bg-success text-white dark:text-night-950";
     case "error":
-      return "bg-destructive text-white";
+      return "bg-destructive text-white dark:text-night-950";
     default:
       return "bg-rain-700 text-white";
   }

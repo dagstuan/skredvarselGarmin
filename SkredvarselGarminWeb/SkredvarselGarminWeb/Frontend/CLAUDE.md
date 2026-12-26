@@ -217,7 +217,7 @@ src/
 ├── assets/screens/          # Screenshots, cropped to the round display (WatchScreen.tsx)
 ├── hooks/                   # Custom React hooks
 ├── i18n/                    # i18next setup and translations
-├── lib/                     # Utility functions (cn, toast)
+├── lib/                     # Utility functions (cn, toast, theme)
 ├── api.ts                   # Axios instance
 ├── entry.client.tsx         # Hydrates the document
 ├── meta.ts                  # Title, meta tags and JSON-LD for the route modules
@@ -278,6 +278,8 @@ import { cn } from "../lib/utils"
 
 - Use the semantic tokens (`background`, `foreground`, `card`, `primary`, `accent`, `muted-foreground`, `link`, `destructive`, `success`, `border`, `ring`) where they fit.
 - Palettes: `night` (dark sections and text), `mist` (light backgrounds), `sun` (buy buttons), `rain` (links), `heat`, `leaf`, and the brand colors `vipps` and `facebook`.
+- Dark theme: `src/index.css` overrides the semantic tokens for `data-theme="dark"`. Prefer the tokens, which work in both themes; use a `dark:` class where a palette color doesn't.
+- The theme follows the system unless the visitor picks one in the footer (`ThemeSwitcher.tsx`, stored in `localStorage`). An inline script in `root.tsx` sets it before the first paint (`src/lib/theme.ts`).
 - `bg-night-sky` is the gradient behind the hero and the other dark sections.
 - The font is Manrope, self-hosted with `@fontsource-variable/manrope`.
 

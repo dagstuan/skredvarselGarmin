@@ -33,6 +33,12 @@ const no = {
   languageSwitcher: {
     label: "Språk",
   },
+  themeSwitcher: {
+    label: "Fargetema",
+    system: "System",
+    light: "Lyst",
+    dark: "Mørkt",
+  },
   nav: {
     menu: "Meny",
     buy: "Kjøp",
@@ -181,6 +187,12 @@ const en = {
   languageSwitcher: {
     label: "Language",
   },
+  themeSwitcher: {
+    label: "Color theme",
+    system: "System",
+    light: "Light",
+    dark: "Dark",
+  },
   nav: {
     menu: "Menu",
     buy: "Buy",
@@ -327,6 +339,12 @@ const sv = {
   },
   languageSwitcher: {
     label: "Språk",
+  },
+  themeSwitcher: {
+    label: "Färgtema",
+    system: "System",
+    light: "Ljust",
+    dark: "Mörkt",
   },
   nav: {
     menu: "Meny",

@@ -88,7 +88,7 @@ export const BuySubscriptionModal = (props: BuySubscriptionModalProps) => {
           {!showSentEmail && (
             <div className="flex w-full flex-col gap-6">
               {resolvedInformationElement && (
-                <div className="rounded-xl bg-mist-100 p-4 text-left">
+                <div className="rounded-xl bg-muted p-4 text-left">
                   {resolvedInformationElement}
                 </div>
               )}
@@ -102,7 +102,7 @@ export const BuySubscriptionModal = (props: BuySubscriptionModalProps) => {
               </RouterLink>
 
               {showLogin && (
-                <div className="-mx-1 flex flex-col gap-5 rounded-2xl bg-mist-100 p-5 sm:p-6">
+                <div className="-mx-1 flex flex-col gap-5 rounded-2xl bg-muted p-5 sm:p-6">
                   <h2 className="text-center text-lg font-bold">
                     {t(($) => $.login.loginManageSubscription)}
                   </h2>

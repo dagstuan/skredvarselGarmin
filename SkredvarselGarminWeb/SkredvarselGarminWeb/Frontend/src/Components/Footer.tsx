@@ -4,6 +4,7 @@ import { Link as RouterLink } from "react-router";
 import { useCurrentLanguage, usePathForCurrentLanguage } from "../paths";
 import { getSisterSites } from "../site";
 import { Logo } from "./Logo";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 const linkClass = "hover:text-white hover:underline";
 
@@ -58,6 +59,7 @@ export const Footer = () => {
               GitHub
             </ExternalLink>
           </ul>
+          <ThemeSwitcher />
         </div>
 
         <Column heading={t(($) => $.footer.pagesHeading)}>

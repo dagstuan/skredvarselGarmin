@@ -1,5 +1,5 @@
 import "./index.css";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, type MetaFunction } from "react-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -16,6 +16,7 @@ import {
   hreflangCodes,
   useCurrentLanguage,
 } from "./paths";
+import { themeScript, watchTheme } from "./lib/theme";
 import { queryClient } from "./queryClient";
 import { siteOrigin, umami } from "./site";
 
@@ -26,13 +27,19 @@ import { siteOrigin, umami } from "./site";
 export const Layout = ({ children }: { children: ReactNode }) => {
   const language = useCurrentLanguage();
 
+  // Also sets the theme again if React has recreated <html>, which removes
+  // the attribute the script below set.
+  useEffect(watchTheme, []);
+
   return (
     // The app shell (__spa-fallback.html) is built for "/", so <html lang>
-    // can differ from the URL's language; LanguageProvider sets it.
+    // can differ from the URL's language; LanguageProvider sets it. The theme
+    // script adds data-theme.
     <html lang={hreflangCodes[language]} suppressHydrationWarning>
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <link rel="icon" type="image/svg+xml" href="/avalanche_icon.svg" />
         <Meta />
         <Links />
