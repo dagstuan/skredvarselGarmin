@@ -101,9 +101,10 @@ export const Footer = () => {
           ))}
         </Column>
       </div>
-      <p className="mx-auto w-full max-w-6xl border-t border-white/10 px-4 py-8 text-xs leading-relaxed sm:px-6">
-        {t(($) => $.footer.disclaimer)}
-      </p>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 border-t border-white/10 px-4 py-8 text-xs leading-relaxed sm:px-6">
+        <p>{t(($) => $.footer.disclaimer)}</p>
+        <p>{t(($) => $.footer.madeBy)}</p>
+      </div>
     </footer>
   );
 };

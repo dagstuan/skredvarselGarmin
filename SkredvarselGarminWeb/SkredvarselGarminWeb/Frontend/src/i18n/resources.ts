@@ -68,6 +68,7 @@ const no = {
     additionalLicenses: "Flere lisenser",
     disclaimer:
       "Bruk varslene og datagrunnlaget på eget ansvar. Det kan forekomme feil og mangler. Varselet er et hjelpemiddel, ikke en fasit. Gjør alltid egne vurderinger. Tilpass egen risiko i utsatte områder ved å velge hvor, når og hvordan du ferdes. Varslene er regionale og basert på tilgjengelige observasjoner og værprognoser. Forholdene kan være komplekse og avvike fra det som er varslet. Verken NVE eller Dag Stuan gir garantier for informasjonens aktualitet og tar ikke ansvar for at data kan gi feil eller villedende informasjon.",
+    madeBy: "Laget med 💙 av Dag i Trondheim.",
   },
   buttons: {
     vipps: {
@@ -223,6 +224,7 @@ const en = {
     additionalLicenses: "More licenses",
     disclaimer:
       "Use the forecasts and underlying data at your own risk. Errors and omissions may occur. The forecast is an aid, not a guarantee. Always make your own assessments. Adjust your personal risk in exposed terrain by choosing where, when and how you travel. The forecasts are regional and based on available observations and weather forecasts. Conditions can be complex and may differ from what is forecast. Neither NVE nor Dag Stuan guarantees that the information is up to date and they are not responsible for data that may be incorrect or misleading.",
+    madeBy: "Made with 💙 by Dag in Trondheim.",
   },
   buttons: {
     vipps: {
@@ -376,6 +378,7 @@ const sv = {
     additionalLicenses: "Fler licenser",
     disclaimer:
       "Använd varningarna och underlaget på egen risk. Fel och brister kan förekomma. Varningen är ett hjälpmedel, inte en garanti. Gör alltid dina egna bedömningar. Anpassa din egen risk i utsatt terräng genom att välja var, när och hur du rör dig. Varningarna är regionala och bygger på tillgängliga observationer och väderprognoser. Förhållandena kan vara komplexa och avvika från det som varnas för. Varken NVE eller Dag Stuan garanterar att informationen är uppdaterad och ansvarar inte för data som kan vara felaktiga eller missvisande.",
+    madeBy: "Gjord med 💙 av Dag i Trondheim.",
   },
   buttons: {
     vipps: {
