@@ -136,6 +136,8 @@ export const privacyNo = {
       "Vi bruker informasjonskapsler til å forbedre og forenkle besøket ditt. Vi bruker ikke informasjonskapsler til å lagre personlig informasjon med mindre du har gitt oss tillatelse til å gjøre det. Vi bruker heller ikke informasjonskapsler til å oppgi opplysninger til tredjeparter.",
     paragraph3:
       "De fleste nettlesere godtar automatisk informasjonskapsler. Samtykke til bruk av informasjonskapsler anses å ha blitt gitt hvis nettleseren er innstilt til å godta bruk. Dette gjelder også hvis godkjenning er forhåndsinnstilt for nettleseren. Du kan imidlertid fjerne og/eller kontrollere informasjonskapsler ved å bruke nettleseren. Ved å bruke innstillingene i nettleseren kan du for eksempel fjerne alle informasjonskapsler eller velge å motta en melding hver gang en ny informasjonskapsel blir sendt til enheten. Vær oppmerksom på at det å begrense informasjonskapsler kan påvirke funksjonaliteten til nettstedet. Mange interaktive funksjoner som tilbys av nettstedet avhenger av informasjonskapsler.",
+    theme:
+      "Velger du lyst eller mørkt fargetema nederst på siden, husker nettleseren din det (theme) til du velger System igjen. Det sendes ikke til oss.",
   },
   cookieTypes: {
     title: "Hvilke informasjonskapsler benyttes?",
@@ -351,6 +353,8 @@ export const privacyEn = {
       "We use cookies to improve and simplify your visit. We do not use cookies to store personal information unless you have given us permission to do so. We also do not use cookies to provide personal data to third parties.",
     paragraph3:
       "Most browsers automatically accept cookies. Consent to the use of cookies is considered granted if your browser is configured to accept them. This also applies if acceptance is preconfigured in the browser. You can however remove and control cookies by using your browser settings. For example, you can delete all cookies or choose to receive a notice every time a new cookie is sent to your device. Please note that restricting cookies may affect the functionality of the website. Many interactive features offered by the website depend on cookies.",
+    theme:
+      "If you choose the light or dark color theme at the bottom of the page, your browser remembers it (theme) until you choose System again. It is not sent to us.",
   },
   cookieTypes: {
     title: "Which cookies are used?",

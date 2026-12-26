@@ -12,7 +12,11 @@
  * for links, and a pale sky for the light sections.
  */
 :root {
-  color-scheme: light;
+  /*
+   * "only" keeps Safari's Adaptive Dark Mode from recoloring the light theme
+   * when it is picked on a dark system.
+   */
+  color-scheme: light only;
   --background: var(--color-mist-50);
   --foreground: var(--color-night-900);
   --card: #ffffff;
