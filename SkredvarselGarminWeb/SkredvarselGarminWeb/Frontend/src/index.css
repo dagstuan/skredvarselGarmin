@@ -3,20 +3,26 @@
 @import "@fontsource-variable/manrope/wght.css";
 @import "./styles/motion.css";
 
+/* data-theme is set on <html> by lib/theme.ts. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
  * The look shared with the sister sites (klokkekart.no and vaervarsel.app):
  * night blue for the dark sections, sun yellow for the main actions, rain blue
  * for links, and a pale sky for the light sections.
  */
 :root {
+  color-scheme: light;
   --background: var(--color-mist-50);
   --foreground: var(--color-night-900);
   --card: #ffffff;
   --card-foreground: var(--color-night-900);
   --primary: var(--color-night-900);
   --primary-foreground: #ffffff;
+  --primary-hover: var(--color-night-700);
   --secondary: var(--color-mist-100);
   --secondary-foreground: var(--color-night-900);
+  --secondary-hover: var(--color-mist-200);
   --muted: var(--color-mist-100);
   --muted-foreground: var(--color-night-500);
   --accent: var(--color-sun-400);
@@ -28,6 +34,28 @@
   --input: var(--color-mist-300);
   --ring: var(--color-rain-500);
   --radius: 0.875rem;
+}
+
+/* The bg-night-sky sections and the footer look the same in both themes. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: var(--color-night-900);
+  --foreground: var(--color-mist-100);
+  --card: var(--color-night-800);
+  --card-foreground: var(--color-mist-100);
+  --primary: var(--color-mist-100);
+  --primary-foreground: var(--color-night-900);
+  --primary-hover: var(--color-mist-300);
+  --secondary: var(--color-night-700);
+  --secondary-foreground: var(--color-mist-100);
+  --secondary-hover: var(--color-night-600);
+  --muted: var(--color-night-700);
+  --muted-foreground: var(--color-night-300);
+  --destructive: var(--color-heat-400);
+  --success: var(--color-leaf-400);
+  --link: var(--color-rain-400);
+  --border: var(--color-night-700);
+  --input: var(--color-night-600);
 }
 
 @theme {
@@ -60,6 +88,7 @@
   --color-heat-400: #ff7a6e;
   --color-heat-600: #d63a2f;
 
+  --color-leaf-400: #4cc38a;
   --color-leaf-600: #1b7f46;
 
   --color-vipps-500: #ff5b24;
@@ -81,8 +110,10 @@
   --color-card-foreground: var(--card-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);

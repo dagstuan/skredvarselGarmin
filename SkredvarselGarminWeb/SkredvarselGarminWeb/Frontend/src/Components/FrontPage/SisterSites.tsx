@@ -27,9 +27,9 @@ export const SisterSites = () => {
               <li key={key}>
                 <a
                   href={url}
-                  className="group flex h-full gap-5 rounded-3xl bg-card p-6 ring-1 ring-border transition hover:shadow-lg hover:ring-night-900/20 focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none sm:p-8"
+                  className="group flex h-full gap-5 rounded-3xl bg-card p-6 ring-1 ring-border transition hover:shadow-lg hover:ring-night-900/20 dark:hover:ring-white/20 focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none sm:p-8"
                 >
-                  <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-night-900 text-sun-400">
+                  <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-night-900 text-sun-400 dark:bg-night-700">
                     <Icon className="size-7" aria-hidden="true" />
                   </span>
                   <span className="flex flex-col gap-2">

@@ -9,14 +9,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-night-700",
+        default: "bg-primary text-primary-foreground hover:bg-primary-hover",
         // The main action on a page: buy, add, sign in.
         accent:
           "bg-accent text-accent-foreground shadow-sm shadow-sun-500/30 hover:bg-sun-300",
         outline:
           "border-input bg-card hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground shadow-xs",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-mist-200 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         // Translucent so it shows on any background, light or dark.
         ghost:
           "hover:bg-current/8 focus-visible:bg-current/8 aria-expanded:bg-current/8",

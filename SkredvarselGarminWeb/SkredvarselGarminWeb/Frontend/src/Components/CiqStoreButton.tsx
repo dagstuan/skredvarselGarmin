@@ -21,7 +21,7 @@ export const CiqStoreButton = ({ className }: CiqStoreButtonProps) => {
       href={ciqStoreUrl}
       className={cn(
         buttonVariants({ variant: "outline", size: "lg" }),
-        "border-night-900/10 pl-2 text-foreground shadow-sm",
+        "border-night-900/10 dark:border-white/15 pl-2 text-foreground shadow-sm",
         className,
       )}
     >
@@ -33,7 +33,7 @@ export const CiqStoreButton = ({ className }: CiqStoreButtonProps) => {
         alt=""
       />
       <span className="flex flex-col gap-0.5 text-left">
-        <span className="text-xs leading-none font-medium text-night-500">
+        <span className="text-xs leading-none font-medium text-muted-foreground">
           {t(($) => $.ciqStore.downloadOn)}
         </span>
         <span className="text-base leading-none font-bold">

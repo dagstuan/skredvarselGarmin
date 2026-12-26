@@ -81,7 +81,7 @@ export const Watches = () => {
         </>
       )}
 
-      <div className="rounded-xl bg-mist-100 p-4">
+      <div className="rounded-xl bg-muted p-4">
         <form onSubmit={handleAddSubmit}>
           <div>
             <Label htmlFor="watch-key" className="mb-2 block">

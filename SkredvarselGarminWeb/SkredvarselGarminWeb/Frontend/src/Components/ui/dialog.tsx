@@ -63,7 +63,7 @@ function DialogContent({
         <DialogPrimitive.Popup
           data-slot="dialog-content"
           className={cn(
-            "bg-card data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-night-900/10 relative grid w-full max-w-lg gap-6 rounded-2xl p-5 sm:p-7 ring-1 shadow-2xl shadow-night-950/30 duration-150 outline-none",
+            "bg-card data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-night-900/10 dark:ring-white/10 relative grid w-full max-w-lg gap-6 rounded-2xl p-5 sm:p-7 ring-1 shadow-2xl shadow-night-950/30 duration-150 outline-none",
             className,
           )}
           {...props}
