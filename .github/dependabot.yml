@@ -1,33 +1,116 @@
+# Minor and patch updates come in one pull request per ecosystem, which dependabot-merge.yml merges when Web CI passes.
+# Major updates come on their own, so one that breaks the build does not hold back the rest.
+# A dependency goes to the first group it matches. The cooldown does not apply to security updates.
 version: 2
 updates:
   - package-ecosystem: "docker"
     directory: "/SkredvarselGarminWeb"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     groups:
-      docker-dependencies:
+      docker-minor-and-patch:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      docker-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
   - package-ecosystem: "nuget"
     directory: "/SkredvarselGarminWeb"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
     groups:
-      dotnet-dependencies:
+      dotnet-minor-and-patch:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      dotnet-platform-major:
+        patterns:
+          - "Microsoft.AspNetCore.*"
+          - "Microsoft.EntityFrameworkCore*"
+          - "Microsoft.Extensions.*"
+          - "Microsoft.Bcl.*"
+          - "Npgsql.*"
+          - "EFCore.*"
+        update-types:
+          - "major"
+      xunit-major:
+        patterns:
+          - "xunit*"
+        update-types:
+          - "major"
+      refit-major:
+        patterns:
+          - "Refit*"
+        update-types:
+          - "major"
+      hangfire-major:
+        patterns:
+          - "Hangfire.*"
+        update-types:
+          - "major"
   - package-ecosystem: "npm"
     directory: "/SkredvarselGarminWeb/SkredvarselGarminWeb/Frontend"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
     groups:
-      frontend-dependencies:
+      frontend-minor-and-patch:
         patterns:
           - "*"
-  - package-ecosystem: github-actions
-    directory: /
+        update-types:
+          - "minor"
+          - "patch"
+      react-major:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+        update-types:
+          - "major"
+      react-router-major:
+        patterns:
+          - "react-router"
+          - "@react-router/*"
+        update-types:
+          - "major"
+      tailwind-major:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
+        update-types:
+          - "major"
+      react-query-major:
+        patterns:
+          - "@tanstack/*"
+        update-types:
+          - "major"
+      i18next-major:
+        patterns:
+          - "i18next"
+          - "react-i18next"
+        update-types:
+          - "major"
+  - package-ecosystem: "github-actions"
+    directory: "/"
     schedule:
-      interval: weekly
+      interval: "weekly"
+    cooldown:
+      default-days: 7
     groups:
       github-actions-dependencies:
         patterns:

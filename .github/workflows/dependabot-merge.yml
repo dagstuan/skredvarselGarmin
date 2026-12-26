@@ -1,0 +1,53 @@
+name: Merge Dependabot updates
+
+# Merges Dependabot's minor and patch updates when Web CI has passed. Everything else waits for a person: major updates,
+# updates of the workflows (Web CI does not test them), and folders Web CI does not build.
+# A separate workflow because runs started by Dependabot only get a read-only token. It never checks out or runs the pull request's code.
+on:
+  workflow_run:
+    workflows: ["Web CI"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
+      !startsWith(github.event.workflow_run.head_branch, 'dependabot/github_actions/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Merge if every update is minor or patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          leave() { echo "::notice::Not merged: $1"; exit 0; }
+
+          # Only the commit Web CI tested, in an open pull request from Dependabot.
+          pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="${REPO%%/*}:$BRANCH" |
+            jq -r --arg sha "$SHA" '[.[] | select(.head.sha == $sha and .user.login == "dependabot[bot]")][0].number // empty')
+          [ -n "$pr" ] || leave "no open Dependabot pull request at $SHA."
+
+          commits=$(gh api "repos/$REPO/pulls/$pr/commits")
+          jq -e 'length == 1 and .[0].author.login == "dependabot[bot]" and .[0].commit.verification.verified' <<<"$commits" >/dev/null ||
+            leave "#$pr has commits that are not Dependabot's own."
+
+          # Dependabot lists every update with its type at the end of the commit message.
+          updates=$(jq -r '.[0].commit.message' <<<"$commits" | sed -n '/^updated-dependencies:/,$p')
+          total=$(grep -c '^- dependency-name:' <<<"$updates" || true)
+          safe=$(grep -cE '^ +update-type: version-update:semver-(minor|patch)$' <<<"$updates" || true)
+          [ "$total" -gt 0 ] && [ "$total" -eq "$safe" ] ||
+            leave "#$pr has $total updates, of which $safe are marked minor or patch."
+
+          # Fails if the branch has moved since Web CI ran.
+          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA" --jq .message
