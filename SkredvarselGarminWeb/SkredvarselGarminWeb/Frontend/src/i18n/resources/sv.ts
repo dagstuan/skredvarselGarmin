@@ -136,6 +136,8 @@ export const privacySv = {
       "Vi använder kakor för att förbättra och förenkla ditt besök. Vi använder inte kakor för att lagra personlig information om du inte har gett oss tillstånd till det. Vi använder heller inte kakor för att lämna ut personuppgifter till tredje part.",
     paragraph3:
       "De flesta webbläsare accepterar automatiskt kakor. Samtycke till användning av kakor anses vara givet om din webbläsare är inställd på att acceptera dem. Detta gäller även om godkännandet är förinställt i webbläsaren. Du kan dock ta bort och kontrollera kakor via din webbläsare. Du kan till exempel ta bort alla kakor eller välja att få en avisering varje gång en ny kaka skickas till din enhet. Observera att om du begränsar kakor kan det påverka webbplatsens funktionalitet. Många interaktiva funktioner på webbplatsen är beroende av kakor.",
+    theme:
+      "Om du väljer ljust eller mörkt färgtema längst ned på sidan kommer din webbläsare ihåg det (theme) tills du väljer System igen. Det skickas inte till oss.",
   },
   cookieTypes: {
     title: "Vilka kakor används?",

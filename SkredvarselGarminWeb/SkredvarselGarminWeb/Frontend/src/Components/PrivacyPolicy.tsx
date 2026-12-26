@@ -44,6 +44,7 @@ export const PrivacyPolicy = () => {
         <p>{t(($) => $.privacy.cookies.paragraph1)}</p>
         <p>{t(($) => $.privacy.cookies.paragraph2)}</p>
         <p>{t(($) => $.privacy.cookies.paragraph3)}</p>
+        <p>{t(($) => $.privacy.cookies.theme)}</p>
       </PageSection>
 
       <PageSection title={t(($) => $.privacy.cookieTypes.title)}>
