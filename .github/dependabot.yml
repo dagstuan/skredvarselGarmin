@@ -21,6 +21,8 @@ updates:
           - "*"
         update-types:
           - "major"
+  # Dependabot installs the SDK named in SkredvarselGarminWeb/global.json. Without it, it may lack the .NET version the projects target,
+  # and then finds no packages but still reports success.
   - package-ecosystem: "nuget"
     directory: "/SkredvarselGarminWeb"
     schedule:
