@@ -112,6 +112,17 @@ export const AccountPage = () => {
               </RouterLink>
               {t(($) => $.account.faqPromptSuffix)}
             </p>
+            {user?.isAdmin && (
+              <Button
+                nativeButton={false}
+                variant="ghost"
+                size="sm"
+                className="mt-4 border-white/20 bg-white/10 px-4 hover:bg-white/20 focus-visible:bg-white/20"
+                render={<RouterLink to={pathFor("admin")} />}
+              >
+                {t(($) => $.account.adminLink)}
+              </Button>
+            )}
           </div>
 
           <div className="flex flex-col gap-4 p-4">
@@ -125,24 +136,14 @@ export const AccountPage = () => {
               <PersonalInfo />
             </AccountSection>
 
-            <div className="flex flex-wrap gap-3">
-              <Button
-                nativeButton={false}
-                render={(props) => <a {...props} href="/logout" />}
-                variant="outline"
-              >
-                {t(($) => $.account.logout)}
-              </Button>
-              {user?.isAdmin && (
-                <Button
-                  nativeButton={false}
-                  render={<RouterLink to={pathFor("admin")} />}
-                  variant="outline"
-                >
-                  {t(($) => $.account.adminLink)}
-                </Button>
-              )}
-            </div>
+            <Button
+              nativeButton={false}
+              className="self-start"
+              render={(props) => <a {...props} href="/logout" />}
+              variant="outline"
+            >
+              {t(($) => $.account.logout)}
+            </Button>
           </div>
         </div>
       </DrawerPopup>
