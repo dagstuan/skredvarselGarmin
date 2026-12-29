@@ -22,11 +22,7 @@ const NavLinks = ({ itemClassName, onNavigate }: NavLinksProps) => {
   const { data: user, isPending } = useUser();
 
   const accountKey = user ? "account" : "login";
-  const routeKeys = [
-    "faq",
-    ...(user?.isAdmin ? (["admin"] as const) : []),
-    accountKey,
-  ] as const;
+  const routeKeys = ["faq", accountKey] as const;
 
   return routeKeys.map((routeKey) => (
     <li key={routeKey}>

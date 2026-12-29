@@ -125,14 +125,24 @@ export const AccountPage = () => {
               <PersonalInfo />
             </AccountSection>
 
-            <Button
-              nativeButton={false}
-              className="self-start"
-              render={(props) => <a {...props} href="/logout" />}
-              variant="outline"
-            >
-              {t(($) => $.account.logout)}
-            </Button>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                nativeButton={false}
+                render={(props) => <a {...props} href="/logout" />}
+                variant="outline"
+              >
+                {t(($) => $.account.logout)}
+              </Button>
+              {user?.isAdmin && (
+                <Button
+                  nativeButton={false}
+                  render={<RouterLink to={pathFor("admin")} />}
+                  variant="outline"
+                >
+                  {t(($) => $.account.adminLink)}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </DrawerPopup>

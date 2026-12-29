@@ -44,7 +44,6 @@ const no = {
     buy: "Kjøp",
     title: "Skredvarsel for Garmin",
     login: "Logg inn",
-    admin: "Admin",
     account: "Min side",
     faq: "Spørsmål og svar",
   },
@@ -128,6 +127,7 @@ const no = {
     watchesHeading: "Klokker",
     personalInfoHeading: "Personlige opplysninger",
     logout: "Logg ut",
+    adminLink: "Admin",
     subscription: {
       status: {
         active: "Aktivt",
@@ -199,7 +199,6 @@ const en = {
     buy: "Buy",
     title: "Skredvarsel for Garmin",
     login: "Log in",
-    admin: "Admin",
     account: "Account",
     faq: "FAQ",
   },
@@ -282,6 +281,7 @@ const en = {
     watchesHeading: "Watches",
     personalInfoHeading: "Personal information",
     logout: "Log out",
+    adminLink: "Admin",
     subscription: {
       status: {
         active: "Active",
@@ -353,7 +353,6 @@ const sv = {
     buy: "Köp",
     title: "Skredvarsel for Garmin",
     login: "Logga in",
-    admin: "Admin",
     account: "Konto",
     faq: "Frågor och svar",
   },
@@ -437,6 +436,7 @@ const sv = {
     watchesHeading: "Klockor",
     personalInfoHeading: "Personlig information",
     logout: "Logga ut",
+    adminLink: "Admin",
     subscription: {
       status: {
         active: "Aktivt",
